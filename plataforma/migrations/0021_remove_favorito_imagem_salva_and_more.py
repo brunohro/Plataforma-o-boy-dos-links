@@ -4,13 +4,21 @@ import django.db.models.deletion
 from django.db import migrations, models
 
 
+def apagar_favoritos_sem_oferta(apps, schema_editor):
+    Favorito = apps.get_model("plataforma", "Favorito")
+    Favorito.objects.filter(oferta__isnull=True).delete()
+
+
 class Migration(migrations.Migration):
+
+    atomic = False
 
     dependencies = [
         ('plataforma', '0020_remove_usuarioreal_apelido_usuarioreal_nome_completo'),
     ]
 
     operations = [
+        migrations.RunPython(apagar_favoritos_sem_oferta, migrations.RunPython.noop),
         migrations.RemoveField(
             model_name='favorito',
             name='imagem_salva',

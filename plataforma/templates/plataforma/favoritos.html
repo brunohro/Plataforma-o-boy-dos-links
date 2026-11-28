@@ -35,14 +35,14 @@
         {% if ofertas_favoritas %}
             <div class="favorites-page__grid">
 
-                {% for favorito in ofertas_favoritas %}
-                    <article class="favorites-card" {% if not favorito.disponivel %}style="opacity: 0.6;"{% endif %}>
+                {% for oferta in ofertas_favoritas %}
+                    <article class="favorites-card" {% if not oferta.esta_ativa %}style="opacity: 0.6;"{% endif %}>
 
                         <div class="favorites-card__image">
-                            {% if favorito.imagem %}
+                            {% if oferta.image_url %}
                                 <img
-                                    src="{{ favorito.imagem.url }}"
-                                    alt="{{ favorito.nome }}"
+                                    src="{{ oferta.image_url.url }}"
+                                    alt="{{ oferta.nome_produto }}"
                                     loading="lazy"
                                 >
                             {% else %}
@@ -57,30 +57,30 @@
 
                         <div class="favorites-card__content">
                             <span class="favorites-card__store">
-                                {{ favorito.loja }}
+                                {{ oferta.loja.nome }}
                                 &middot;
-                                {% if favorito.disponivel %}Disponível{% else %}Indisponível{% endif %}
+                                {% if oferta.esta_ativa %}Disponível{% else %}Indisponível{% endif %}
                             </span>
 
                             <h2 class="favorites-card__title">
-                                {{ favorito.nome }}
+                                {{ oferta.nome_produto }}
                             </h2>
 
                             <div class="favorites-card__prices">
-                                {% if favorito.preco_anterior %}
+                                {% if oferta.preco_anterior %}
                                     <span class="favorites-card__old-price">
-                                        R$ {{ favorito.preco_anterior|floatformat:2 }}
+                                        R$ {{ oferta.preco_anterior|floatformat:2 }}
                                     </span>
                                 {% endif %}
 
                                 <strong class="favorites-card__price">
-                                    R$ {{ favorito.preco_atual|floatformat:2 }}
+                                    R$ {{ oferta.preco_atual|floatformat:2 }}
                                 </strong>
                             </div>
 
-                            {% if favorito.disponivel %}
+                            {% if oferta.esta_ativa %}
                                 <a
-                                    href="{{ favorito.link }}"
+                                    href="{{ oferta.link_afiliado }}"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     class="favorites-card__button"
@@ -89,7 +89,7 @@
                                     <i class="fa-solid fa-arrow-up-right-from-square"></i>
                                 </a>
                             {% else %}
-                                {# oferta expirada ou deletada: botão visível, mas desativado #}
+                                {# oferta expirada: botão visível, mas desativado #}
                                 <button
                                     type="button"
                                     class="favorites-card__button"
@@ -101,7 +101,7 @@
                                 </button>
                             {% endif %}
 
-                            <form method="post" action="{% url 'remover_favorito' favorito.pk %}" style="width: 100%;">
+                            <form method="post" action="{% url 'favoritar_oferta' oferta.pk %}" style="width: 100%;">
                                 {% csrf_token %}
                                 <button type="submit" class="favorites-card__button">
                                     <i class="fa-solid fa-heart-crack"></i>

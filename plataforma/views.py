@@ -75,7 +75,7 @@ def interacoes(user):
             .filter(produto__curtidas__usuario=user)
             .values_list("id", flat=True)
         )
-        favoritos = Favorito.objects.filter(usuario=user, oferta__isnull=False).values_list("oferta_id", flat=True)
+        favoritos = Favorito.objects.filter(usuario=user).values_list("oferta_id", flat=True)
         favoritos_cupons = FavoritoCupom.objects.filter(usuario=user).values_list("cupom_id", flat=True)
         votos = set(votos)
         favoritos = set(favoritos)
@@ -264,10 +264,10 @@ def cupons(request):
 @login_required
 def favoritos(request):
     ofertas_favoritas = (
-        Favorito.objects
-        .filter(usuario=request.user)
-        .select_related("oferta__loja")
-        .order_by("-criado_em")
+        Oferta.objects
+        .filter(favoritos__usuario=request.user)
+        .select_related("loja")
+        .order_by("-favoritos__criado_em")
     )
     cupons_favoritos = (
         Cupom.objects
@@ -372,16 +372,6 @@ def favoritar_oferta(request, pk):
 
     voltar = request.META.get("HTTP_REFERER", "/")
     return redirect(f"{voltar}#oferta-{oferta.pk}")
-
-
-@require_POST
-def remover_favorito(request, pk):
-    """Remove um favorito pelo id dele (funciona mesmo se a oferta foi deletada)."""
-    if not request.user.is_authenticated:
-        return redirect("login")
-
-    Favorito.objects.filter(pk=pk, usuario=request.user).delete()
-    return redirect("favoritos")
 
 
 @require_POST
@@ -694,12 +684,18 @@ def produtos_adm(request):
 @staff_member_required
 @require_POST
 def excluir_produto_adm(request, id):
-    """Deleta o produto e as curtidas dele. As ofertas NÃO são apagadas."""
+    """Deleta o produto, as curtidas dele e todas as ofertas ligadas a ele."""
     produto = get_object_or_404(Produto, id=id)
     nome = produto.nome
-    produto.delete()
+    total_ofertas = produto.ofertas.count()
 
-    messages.success(request, f'Produto "{nome}" excluído com sucesso!')
+    produto.ofertas.all().delete()  # apaga as ofertas do produto (e os favoritos delas)
+    produto.delete()                # apaga o produto (e as curtidas dele)
+
+    messages.success(
+        request,
+        f'Produto "{nome}" excluído com sucesso, junto com {total_ofertas} oferta(s).'
+    )
     return redirect("produtos_adm")
 
 

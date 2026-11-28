@@ -160,9 +160,9 @@ class OfertaAdmin(DescontoAdminMixin, admin.ModelAdmin):
 
 @admin.register(Favorito)
 class FavoritoAdmin(admin.ModelAdmin):
-    list_display = ("usuario", "nome", "criado_em")
+    list_display = ("usuario", "oferta", "criado_em")
     list_filter = ("criado_em",)
-    search_fields = ("usuario__nome_completo", "usuario__email", "oferta__nome_produto", "nome_salvo")
+    search_fields = ("usuario__nome_completo", "usuario__email", "oferta__nome_produto")
     readonly_fields = ("criado_em",)
 
 

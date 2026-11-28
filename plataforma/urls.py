@@ -20,7 +20,6 @@ urlpatterns = [
     path("cupons/<int:pk>/copiar/", views.registrar_copia_cupom, name="registrar_copia_cupom"),
     path("cupons/<int:pk>/favoritar/", views.favoritar_cupom, name="favoritar_cupom"),
     path("favoritos/", views.favoritos, name="favoritos"),
-    path("favoritos/<int:pk>/remover/", views.remover_favorito, name="remover_favorito"),
 
     #conta
     

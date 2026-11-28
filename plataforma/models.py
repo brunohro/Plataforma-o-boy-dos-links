@@ -229,23 +229,12 @@ class Favorito(models.Model):
         on_delete=models.CASCADE,
         related_name="favoritos",
     )
-    # Se a oferta for deletada, o favorito continua existindo (oferta fica vazia).
     oferta = models.ForeignKey(
         Oferta,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
+        on_delete=models.CASCADE,
         related_name="favoritos",
     )
     criado_em = models.DateTimeField(auto_now_add=True)
-
-    # Cópia dos dados da oferta, guardada no momento em que ela é deletada
-    # (ver "guardar_dados_nos_favoritos" mais abaixo).
-    nome_salvo = models.CharField(max_length=100, blank=True)
-    loja_salva = models.CharField(max_length=100, blank=True)
-    preco_atual_salvo = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-    preco_anterior_salvo = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-    imagem_salva = models.ImageField(upload_to="ofertas/", blank=True, null=True)
 
     class Meta:
         verbose_name = "Favorito"
@@ -259,52 +248,13 @@ class Favorito(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.usuario} - {self.nome}"
-
-    # Se a oferta ainda existe usa os dados dela; se foi deletada usa a cópia guardada.
-    @property
-    def nome(self):
-        return self.oferta.nome_produto if self.oferta_id else self.nome_salvo
-
-    @property
-    def loja(self):
-        return self.oferta.loja.nome if self.oferta_id else self.loja_salva
-
-    @property
-    def preco_atual(self):
-        return self.oferta.preco_atual if self.oferta_id else self.preco_atual_salvo
-
-    @property
-    def preco_anterior(self):
-        return self.oferta.preco_anterior if self.oferta_id else self.preco_anterior_salvo
-
-    @property
-    def imagem(self):
-        return self.oferta.image_url if self.oferta_id else self.imagem_salva
-
-    @property
-    def link(self):
-        return self.oferta.link_afiliado if self.oferta_id else ""
-
-    @property
-    def disponivel(self):
-        """True só se a oferta ainda existe e está dentro do prazo."""
-        return bool(self.oferta_id) and self.oferta.esta_ativa
+        return f"{self.usuario} - {self.oferta}"
 
 
 @receiver(pre_delete, sender=Oferta)
-def guardar_dados_nos_favoritos(sender, instance, **kwargs):
-    """Antes de deletar uma oferta, copia os dados dela para os favoritos."""
-    Favorito.objects.filter(oferta=instance).update(
-        nome_salvo=instance.nome_produto,
-        loja_salva=instance.loja.nome,
-        preco_atual_salvo=instance.preco_atual,
-        preco_anterior_salvo=instance.preco_anterior,
-        imagem_salva=instance.image_url.name or "",
-    )
-
-    # Guarda a imagem no produto (se ele ainda não tiver uma),
-    # para o produto curtido não ficar sem imagem quando a última oferta sumir.
+def guardar_imagem_no_produto(sender, instance, **kwargs):
+    """Antes de deletar uma oferta, guarda a imagem dela no produto (se ele ainda não tiver uma),
+    para o produto curtido não ficar sem imagem quando a última oferta sumir."""
     if instance.produto_id and instance.image_url and not instance.produto.imagem:
         Produto.objects.filter(pk=instance.produto_id).update(imagem=instance.image_url.name)
 

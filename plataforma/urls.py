@@ -20,6 +20,7 @@ urlpatterns = [
     path("cupons/<int:pk>/copiar/", views.registrar_copia_cupom, name="registrar_copia_cupom"),
     path("cupons/<int:pk>/favoritar/", views.favoritar_cupom, name="favoritar_cupom"),
     path("favoritos/", views.favoritos, name="favoritos"),
+    path("favoritos/<int:pk>/remover/", views.remover_favorito, name="remover_favorito"),
 
     #conta
     
@@ -53,6 +54,7 @@ urlpatterns = [
     # produtos e curtidas adm
     path("adm/produtos/", views.produtos_adm, name="produtos_adm"),
     path("adm/produtos/<int:id>/curtidas/", views.curtidas_produto_adm, name="curtidas_produto_adm"),
+    path("adm/produtos/<int:id>/excluir/", views.excluir_produto_adm, name="excluir_produto_adm"),
 
     #categorias adm
     path("adm/categorias/", views.categorias_adm, name="categorias_adm"),

@@ -2,13 +2,15 @@ from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.signals import pre_delete
+from django.dispatch import receiver
 from django.utils import timezone
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 
 class UsuarioReal(AbstractUser):
-    apelido = models.CharField(max_length=150)
+    nome_completo = models.CharField(max_length=150, blank=True)  # opcional
     email = models.EmailField(unique=True)
     telefone = models.CharField(max_length=20, blank=True)
     data_nascimento = models.DateField(null=True, blank=True)
@@ -19,7 +21,7 @@ class UsuarioReal(AbstractUser):
     cadastro_completo = models.BooleanField(default=False)
 
     def __str__(self):
-        return self.apelido or self.username
+        return self.nome_completo or self.username
 
 
 class Categoria(models.Model):
@@ -87,6 +89,11 @@ class Cupom(models.Model):
     def quantidade_usos(self):
         return ClickCupom.objects.filter(cupom=self).count()
 
+    @property
+    def esta_disponivel(self):
+        """True se o cupom está ativo e ainda dentro da validade."""
+        return self.ativo and self.data_validade >= timezone.now()
+
 
 class DescontoCalculadoMixin(models.Model):
     preco_atual = models.DecimalField(max_digits=10, decimal_places=2)
@@ -141,6 +148,8 @@ class DescontoCalculadoMixin(models.Model):
 class Produto(models.Model):
 
     nome = models.CharField(max_length=100, unique=True)
+    # Imagem guardada do produto: serve quando todas as ofertas dele forem deletadas.
+    imagem = models.ImageField(upload_to="ofertas/", blank=True, null=True)
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -200,7 +209,9 @@ class Oferta(DescontoCalculadoMixin):
         return self.nome_produto
 
     def save(self, *args, **kwargs):
-
+        # Liga a oferta ao produto (cria o produto se ainda não existir).
+        # Ofertas com o mesmo nome de produto caem no mesmo produto.
+        # Se o nome for editado depois, a oferta passa para o produto com o novo nome.
         nome = " ".join((self.nome_produto or "").split())
         if self.produto_id is None or self.produto.nome.lower() != nome.lower():
             self.produto = Produto.buscar_ou_criar(nome)
@@ -218,12 +229,23 @@ class Favorito(models.Model):
         on_delete=models.CASCADE,
         related_name="favoritos",
     )
+    # Se a oferta for deletada, o favorito continua existindo (oferta fica vazia).
     oferta = models.ForeignKey(
         Oferta,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="favoritos",
     )
     criado_em = models.DateTimeField(auto_now_add=True)
+
+    # Cópia dos dados da oferta, guardada no momento em que ela é deletada
+    # (ver "guardar_dados_nos_favoritos" mais abaixo).
+    nome_salvo = models.CharField(max_length=100, blank=True)
+    loja_salva = models.CharField(max_length=100, blank=True)
+    preco_atual_salvo = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    preco_anterior_salvo = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    imagem_salva = models.ImageField(upload_to="ofertas/", blank=True, null=True)
 
     class Meta:
         verbose_name = "Favorito"
@@ -237,8 +259,54 @@ class Favorito(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.usuario} - {self.oferta}"
+        return f"{self.usuario} - {self.nome}"
 
+    # Se a oferta ainda existe usa os dados dela; se foi deletada usa a cópia guardada.
+    @property
+    def nome(self):
+        return self.oferta.nome_produto if self.oferta_id else self.nome_salvo
+
+    @property
+    def loja(self):
+        return self.oferta.loja.nome if self.oferta_id else self.loja_salva
+
+    @property
+    def preco_atual(self):
+        return self.oferta.preco_atual if self.oferta_id else self.preco_atual_salvo
+
+    @property
+    def preco_anterior(self):
+        return self.oferta.preco_anterior if self.oferta_id else self.preco_anterior_salvo
+
+    @property
+    def imagem(self):
+        return self.oferta.image_url if self.oferta_id else self.imagem_salva
+
+    @property
+    def link(self):
+        return self.oferta.link_afiliado if self.oferta_id else ""
+
+    @property
+    def disponivel(self):
+        """True só se a oferta ainda existe e está dentro do prazo."""
+        return bool(self.oferta_id) and self.oferta.esta_ativa
+
+
+@receiver(pre_delete, sender=Oferta)
+def guardar_dados_nos_favoritos(sender, instance, **kwargs):
+    """Antes de deletar uma oferta, copia os dados dela para os favoritos."""
+    Favorito.objects.filter(oferta=instance).update(
+        nome_salvo=instance.nome_produto,
+        loja_salva=instance.loja.nome,
+        preco_atual_salvo=instance.preco_atual,
+        preco_anterior_salvo=instance.preco_anterior,
+        imagem_salva=instance.image_url.name or "",
+    )
+
+    # Guarda a imagem no produto (se ele ainda não tiver uma),
+    # para o produto curtido não ficar sem imagem quando a última oferta sumir.
+    if instance.produto_id and instance.image_url and not instance.produto.imagem:
+        Produto.objects.filter(pk=instance.produto_id).update(imagem=instance.image_url.name)
 
 
 class Curtida(models.Model):

@@ -32,6 +32,12 @@
                 {% csrf_token %}
 
                 <div class="cadastro-campo">
+                    <label for="{{ form.nome_completo.id_for_label }}">Nome completo</label>
+                    {{ form.nome_completo }}
+                    {{ form.nome_completo.errors }}
+                </div>
+
+                <div class="cadastro-campo">
                     <label for="{{ form.telefone.id_for_label }}">Telefone</label>
                     {{ form.telefone }}
                     {{ form.telefone.errors }}

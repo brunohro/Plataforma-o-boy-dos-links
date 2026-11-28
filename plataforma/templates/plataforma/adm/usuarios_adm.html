@@ -48,7 +48,7 @@
                 <input
                     type="search"
                     name="q"
-                    placeholder="Buscar por usuário, apelido ou e-mail..."
+                    placeholder="Buscar por usuário, nome completo ou e-mail..."
                     value="{{ request.GET.q|default:'' }}"
                     aria-label="Buscar usuários">
             </div>
@@ -70,7 +70,7 @@
                 <thead>
                     <tr>
                         <th>Nome de usuário</th>
-                        <th>Apelido</th>
+                        <th>Nome completo</th>
                         <th>E-mail</th>
                         <th>Função</th>
                         {% if eh_superadmin %}<th class="actions-heading">Ações</th>{% endif %}
@@ -101,7 +101,7 @@
                         <!-- Apelido -->
                         <td>
                             <span class="usuarios-apelido">
-                                {{ usuario.apelido|default:"Não informado" }}
+                                {{ usuario.nome_completo|default:"Não informado" }}
                             </span>
                         </td>
 

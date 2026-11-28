@@ -75,7 +75,7 @@ def interacoes(user):
             .filter(produto__curtidas__usuario=user)
             .values_list("id", flat=True)
         )
-        favoritos = Favorito.objects.filter(usuario=user).values_list("oferta_id", flat=True)
+        favoritos = Favorito.objects.filter(usuario=user, oferta__isnull=False).values_list("oferta_id", flat=True)
         favoritos_cupons = FavoritoCupom.objects.filter(usuario=user).values_list("cupom_id", flat=True)
         votos = set(votos)
         favoritos = set(favoritos)
@@ -264,9 +264,10 @@ def cupons(request):
 @login_required
 def favoritos(request):
     ofertas_favoritas = (
-        ofertas_ativas_qs()
-        .filter(favoritos__usuario=request.user)
-        .order_by("-favoritos__criado_em")
+        Favorito.objects
+        .filter(usuario=request.user)
+        .select_related("oferta__loja")
+        .order_by("-criado_em")
     )
     cupons_favoritos = (
         Cupom.objects
@@ -371,6 +372,16 @@ def favoritar_oferta(request, pk):
 
     voltar = request.META.get("HTTP_REFERER", "/")
     return redirect(f"{voltar}#oferta-{oferta.pk}")
+
+
+@require_POST
+def remover_favorito(request, pk):
+    """Remove um favorito pelo id dele (funciona mesmo se a oferta foi deletada)."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+
+    Favorito.objects.filter(pk=pk, usuario=request.user).delete()
+    return redirect("favoritos")
 
 
 @require_POST
@@ -589,6 +600,7 @@ def adm_usuarios(request):
     if busca:
         usuarios = usuarios.filter(
             Q(username__icontains=busca) |
+            Q(nome_completo__icontains=busca) |
             Q(email__icontains=busca) |
             Q(telefone__icontains=busca)
         )
@@ -665,7 +677,8 @@ def produtos_adm(request):
     paginator = Paginator(produtos, 10)
     page_obj = paginator.get_page(request.GET.get('page'))
 
-    # Imagem do produto = imagem da oferta mais recente que tiver foto
+    # Imagem mostrada = imagem da oferta mais recente que tiver foto;
+    # se não houver oferta com foto, usa a imagem guardada no produto.
     for produto in page_obj:
         oferta = (
             produto.ofertas
@@ -673,9 +686,21 @@ def produtos_adm(request):
             .exclude(image_url__isnull=True)
             .first()
         )
-        produto.imagem = oferta.image_url if oferta else None
+        produto.imagem_exibida = oferta.image_url if oferta else produto.imagem
 
     return render(request, "plataforma/adm/produtos_adm.html", {"produtos": page_obj, "page_obj": page_obj})
+
+
+@staff_member_required
+@require_POST
+def excluir_produto_adm(request, id):
+    """Deleta o produto e as curtidas dele. As ofertas NÃO são apagadas."""
+    produto = get_object_or_404(Produto, id=id)
+    nome = produto.nome
+    produto.delete()
+
+    messages.success(request, f'Produto "{nome}" excluído com sucesso!')
+    return redirect("produtos_adm")
 
 
 @staff_member_required
@@ -687,7 +712,7 @@ def curtidas_produto_adm(request, id):
 
     if busca:
         curtidas = curtidas.filter(
-            Q(usuario__apelido__icontains=busca) |
+            Q(usuario__nome_completo__icontains=busca) |
             Q(usuario__username__icontains=busca) |
             Q(usuario__email__icontains=busca)
         )

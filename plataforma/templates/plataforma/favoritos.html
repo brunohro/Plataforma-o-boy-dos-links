@@ -35,14 +35,14 @@
         {% if ofertas_favoritas %}
             <div class="favorites-page__grid">
 
-                {% for oferta in ofertas_favoritas %}
-                    <article class="favorites-card">
+                {% for favorito in ofertas_favoritas %}
+                    <article class="favorites-card" {% if not favorito.disponivel %}style="opacity: 0.6;"{% endif %}>
 
                         <div class="favorites-card__image">
-                            {% if oferta.image_url %}
+                            {% if favorito.imagem %}
                                 <img
-                                    src="{{ oferta.image_url.url }}"
-                                    alt="{{ oferta.nome_produto }}"
+                                    src="{{ favorito.imagem.url }}"
+                                    alt="{{ favorito.nome }}"
                                     loading="lazy"
                                 >
                             {% else %}
@@ -57,34 +57,57 @@
 
                         <div class="favorites-card__content">
                             <span class="favorites-card__store">
-                                {{ oferta.loja.nome }}
+                                {{ favorito.loja }}
+                                &middot;
+                                {% if favorito.disponivel %}Disponível{% else %}Indisponível{% endif %}
                             </span>
 
                             <h2 class="favorites-card__title">
-                                {{ oferta.nome_produto }}
+                                {{ favorito.nome }}
                             </h2>
 
                             <div class="favorites-card__prices">
-                                {% if oferta.preco_anterior %}
+                                {% if favorito.preco_anterior %}
                                     <span class="favorites-card__old-price">
-                                        R$ {{ oferta.preco_anterior|floatformat:2 }}
+                                        R$ {{ favorito.preco_anterior|floatformat:2 }}
                                     </span>
                                 {% endif %}
 
                                 <strong class="favorites-card__price">
-                                    R$ {{ oferta.preco_atual|floatformat:2 }}
+                                    R$ {{ favorito.preco_atual|floatformat:2 }}
                                 </strong>
                             </div>
 
-                            <a
-                                href="{{ oferta.link_afiliado }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="favorites-card__button"
-                            >
-                                Ver oferta
-                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                            </a>
+                            {% if favorito.disponivel %}
+                                <a
+                                    href="{{ favorito.link }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="favorites-card__button"
+                                >
+                                    Ver oferta
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                </a>
+                            {% else %}
+                                {# oferta expirada ou deletada: botão visível, mas desativado #}
+                                <button
+                                    type="button"
+                                    class="favorites-card__button"
+                                    disabled
+                                    style="opacity: 0.5; cursor: not-allowed; pointer-events: none;"
+                                >
+                                    Ver oferta
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                </button>
+                            {% endif %}
+
+                            <form method="post" action="{% url 'remover_favorito' favorito.pk %}" style="width: 100%;">
+                                {% csrf_token %}
+                                <button type="submit" class="favorites-card__button">
+                                    <i class="fa-solid fa-heart-crack"></i>
+                                    Remover dos favoritos
+                                </button>
+                            </form>
                         </div>
 
                     </article>
@@ -132,6 +155,13 @@
                                         alt="{{ produto.nome }}"
                                         loading="lazy"
                                     >
+                                {% elif produto.imagem %}
+                                    {# sem oferta ativa: usa a imagem guardada no produto #}
+                                    <img
+                                        src="{{ produto.imagem.url }}"
+                                        alt="{{ produto.nome }}"
+                                        loading="lazy"
+                                    >
                                 {% else %}
                                     <i class="fa-regular fa-image"></i>
                                 {% endif %}
@@ -150,7 +180,7 @@
 
                             {% for oferta in produto.ofertas_ativas %}
                                 <span class="favorites-card__store">
-                                    {{ oferta.loja.nome }}
+                                    {{ oferta.loja.nome }} &middot; Disponível
                                 </span>
 
                                 <div class="favorites-card__prices">

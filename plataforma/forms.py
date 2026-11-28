@@ -15,6 +15,7 @@ class CadastroEtapa2Form(forms.ModelForm):
     class Meta:
         model = UsuarioReal
         fields = [
+            "nome_completo",
             "telefone",
             "data_nascimento",
             "sexo"
@@ -27,6 +28,7 @@ class CadastroEtapa2Form(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["nome_completo"].widget.attrs["placeholder"] = "Digite seu nome completo"
         self.fields["telefone"].widget.attrs["placeholder"] = "Digite seu telefone"
         self.fields['sexo'].widget.attrs['class'] = 'form-select'
 

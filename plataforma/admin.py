@@ -29,7 +29,7 @@ from django.contrib.auth.admin import UserAdmin
 @admin.register(UsuarioReal)
 class UsuarioAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
-        ("Dados extras", {"fields": ("apelido", "telefone", "data_nascimento", "sexo")}),
+        ("Dados extras", {"fields": ("nome_completo", "telefone", "data_nascimento", "sexo")}),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
         ("Dados extras", {"fields": ("email", "telefone", "data_nascimento")}),
@@ -160,9 +160,9 @@ class OfertaAdmin(DescontoAdminMixin, admin.ModelAdmin):
 
 @admin.register(Favorito)
 class FavoritoAdmin(admin.ModelAdmin):
-    list_display = ("usuario", "oferta", "criado_em")
+    list_display = ("usuario", "nome", "criado_em")
     list_filter = ("criado_em",)
-    search_fields = ("usuario__apelido", "usuario__email", "oferta__nome_produto")
+    search_fields = ("usuario__nome_completo", "usuario__email", "oferta__nome_produto", "nome_salvo")
     readonly_fields = ("criado_em",)
 
 

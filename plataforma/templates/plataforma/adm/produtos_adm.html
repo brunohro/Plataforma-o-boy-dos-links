@@ -9,12 +9,12 @@
         <header class="categorias-header">
             <div>
                 <span class="categorias-eyebrow">PAINEL ADMINISTRATIVO</span>
-                <h1>Produtos e curtidas</h1>
-                <p>Os produtos são criados automaticamente ao cadastrar uma oferta. Veja quem curtiu cada um.</p>
+                <h1>Quem curtiu: {{ produto.nome }}</h1>
+                <p>{{ page_obj.paginator.count }} usuário{{ page_obj.paginator.count|pluralize }} curtiu este produto.</p>
             </div>
 
             <div>
-                <a href="{% url 'painel_adm' %}" class="categoria-btn-voltar">
+                <a href="{% url 'produtos_adm' %}" class="categoria-btn-voltar">
                     <i class="fa-solid fa-arrow-left"></i>
                     Voltar
                 </a>
@@ -25,15 +25,15 @@
             <div class="categorias-search">
                 <i class="fa-solid fa-magnifying-glass"></i>
                 <input type="search" name="q"
-                    placeholder="Buscar produto pelo nome..."
+                    placeholder="Buscar por nome ou e-mail..."
                     value="{{ request.GET.q|default:'' }}"
-                    aria-label="Buscar produtos">
+                    aria-label="Buscar usuários">
             </div>
 
             <button type="submit" class="categorias-search-button">Buscar</button>
 
             {% if request.GET.q %}
-                <a href="{% url 'produtos_adm' %}" class="categorias-clear">Limpar</a>
+                <a href="{% url 'curtidas_produto_adm' produto.id %}" class="categorias-clear">Limpar</a>
             {% endif %}
         </form>
 
@@ -41,71 +41,44 @@
             <table class="categorias-table">
                 <thead>
                     <tr>
-                        <th>Produto</th>
-                        <th>Ofertas</th>
-                        <th>Curtidas</th>
-                        <th class="actions-heading">Ações</th>
+                        <th>Usuário</th>
+                        <th>E-mail</th>
+                        <th>Curtiu em</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    {% for produto in produtos %}
+                    {% for curtida in curtidas %}
                     <tr>
                         <td>
                             <div class="categorias-product">
                                 <div class="categorias-image">
-                                    {% if produto.imagem %}
-                                        <img
-                                            src="{{ produto.imagem.url }}"
-                                            alt="{{ produto.nome }}"
-                                            loading="lazy"
-                                        >
-                                    {% else %}
-                                        <i class="fa-solid fa-box"></i>
-                                    {% endif %}
+                                    <i class="fa-solid fa-user"></i>
                                 </div>
                                 <div class="categorias-product-info">
-                                    <span class="categorias-name">{{ produto.nome }}</span>
-                                    <span class="categorias-category">Cadastrado em {{ produto.criado_em|date:"d/m/Y" }}</span>
+                                    <span class="categorias-name">
+                                        {{ curtida.usuario.nome_completo|default:curtida.usuario.username }}
+                                        {% include 'plataforma/components/selo_funcao.html' with usuario=curtida.usuario %}
+                                    </span>
                                 </div>
                             </div>
                         </td>
 
-                        <td>
-                            <span class="status-badge status-normal">
-                                {{ produto.total_ofertas }} oferta{{ produto.total_ofertas|pluralize }}
-                            </span>
-                        </td>
+                        <td>{{ curtida.usuario.email }}</td>
 
-                        <td>
-                            <span class="status-badge status-normal">
-                                {{ produto.total_curtidas }} curtida{{ produto.total_curtidas|pluralize }}
-                            </span>
-                        </td>
-
-                        <td>
-                            <div class="categorias-actions">
-                                <a href="{% url 'curtidas_produto_adm' produto.id %}"
-                                    class="categorias-edit-button"
-                                    aria-label="Ver quem curtiu {{ produto.nome }}"
-                                    title="Ver quem curtiu">
-                                    <i class="fa-solid fa-users"></i>
-                                    <span>Ver quem curtiu</span>
-                                </a>
-                            </div>
-                        </td>
+                        <td>{{ curtida.criado_em|date:"d/m/Y H:i" }}</td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="4">
+                        <td colspan="3">
                             <div class="categorias-empty">
-                                <i class="fa-solid fa-box"></i>
-                                <h3>Nenhum produto encontrado</h3>
+                                <i class="fa-solid fa-thumbs-up"></i>
+                                <h3>Ninguém curtiu este produto ainda</h3>
                                 <p>
                                     {% if request.GET.q %}
                                         Tente buscar usando outro nome.
                                     {% else %}
-                                        Os produtos aparecem aqui quando você cadastra a primeira oferta.
+                                        As curtidas aparecem aqui quando os usuários curtirem o produto.
                                     {% endif %}
                                 </p>
                             </div>

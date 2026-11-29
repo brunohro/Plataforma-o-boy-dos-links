@@ -10,7 +10,7 @@ from django.db import models
 
 
 class UsuarioReal(AbstractUser):
-    nome_completo = models.CharField(max_length=150, blank=True)  
+    nome_completo = models.CharField(max_length=150, blank=True)
     email = models.EmailField(unique=True)
     telefone = models.CharField(max_length=20, blank=True)
     data_nascimento = models.DateField(null=True, blank=True)
@@ -211,6 +211,9 @@ class Oferta(DescontoCalculadoMixin):
         if self.produto_id is None or self.produto.nome.lower() != nome.lower():
             self.produto = Produto.buscar_ou_criar(nome)
         super().save(*args, **kwargs)
+
+        if self.image_url and self.produto_id and not self.produto.imagem:
+            Produto.objects.filter(pk=self.produto_id).update(imagem=self.image_url.name)
 
     class Meta:
         verbose_name = "Oferta"

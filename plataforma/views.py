@@ -114,7 +114,6 @@ def conta_visita(view):
             try:
                 registrar_visita(request)
             except Exception:
-                # A estatística nunca pode derrubar o site
                 pass
         return resposta
     return interna
@@ -158,7 +157,7 @@ def minha_conta(request, id):
 def home(request):
     agora = timezone.now()
     ativas = ofertas_ativas_qs()
-    recentes = ativas.filter(is_relampago=False, is_destaque=False).order_by("-criado_em")[:8] ### Adicionado apenas 8 campos de ofertas recentes
+    recentes = ativas.filter(is_relampago=False, is_destaque=False).order_by("-criado_em")[:8]
     ofertas_relampago = ativas.filter(is_relampago=True).order_by("data_fim")[:4]
     ofertas_destaque = ativas.filter(is_destaque=True, is_relampago=False).order_by("-criado_em")[:8]
     mais_votadas = ativas.order_by("-total_curtidas")[:8]
@@ -189,12 +188,6 @@ def home(request):
         .order_by("-total_ativas", "nome")[:12]
     )
 
-    # cupons2 = (
-    #     Cupom.objects
-    #     .filter(ativo=True, data_validade__gte=agora)
-    #     .select_related("loja")
-    #     .order_by("data_validade")[:6]
-    # )
 
     cupons = cupons_ativos_qs().order_by("data_validade")[:6]
 
@@ -281,12 +274,24 @@ def favoritos(request):
         .filter(curtidas__usuario=request.user)
         .order_by("-curtidas__criado_em")
     )
-    # Ofertas ativas de cada produto curtido (a mais barata primeiro)
     ofertas_por_produto = {}
     for oferta in ofertas_ativas_qs().filter(produto__in=produtos_curtidos).order_by("preco_atual"):
         ofertas_por_produto.setdefault(oferta.produto_id, []).append(oferta)
     for produto in produtos_curtidos:
         produto.ofertas_ativas = ofertas_por_produto.get(produto.id, [])
+
+        imagem = next((o.image_url for o in produto.ofertas_ativas if o.image_url), None)
+        if not imagem and produto.imagem:
+            imagem = produto.imagem
+        if not imagem:
+            outra = (
+                produto.ofertas
+                .exclude(image_url="")
+                .exclude(image_url__isnull=True)
+                .first()
+            )
+            imagem = outra.image_url if outra else None
+        produto.imagem_exibida = imagem
 
     return render(request, "plataforma/favoritos.html", {
         "produtos_curtidos": produtos_curtidos,
@@ -337,7 +342,6 @@ def votar_oferta(request, pk):
 
     oferta = get_object_or_404(Oferta, pk=pk)
 
-    # Segurança: ofertas muito antigas podem ainda não ter produto. O save() liga.
     if oferta.produto_id is None:
         oferta.save()
 
@@ -414,9 +418,9 @@ def cadastro_etapa1(request):
         form = CadastroEtapa1Form(request.POST)
         if form.is_valid():
             user = form.save()
-            login(request, user)  # Autentica o usuário imediatamente
+            login(request, user)
             messages.success(request, "Conta criada com sucesso!")
-            return redirect("index")  # Vai para a tela inicial
+            return redirect("index")
     else:
         form = CadastroEtapa1Form()
 
@@ -429,7 +433,7 @@ def cadastro_etapa2(request):
         form = CadastroEtapa2Form(request.POST, instance=request.user)
         if form.is_valid():
             user = form.save(commit=False)
-            user.cadastro_completo = True  # Oculta o aviso da home
+            user.cadastro_completo = True
             user.save()
             messages.success(request, "Dados complementares salvos com sucesso!")
             return redirect("index")
@@ -437,6 +441,7 @@ def cadastro_etapa2(request):
         form = CadastroEtapa2Form(instance=request.user)
 
     return render(request, TEMPLATE_CADASTRO_ETAPA2, {"form": form})
+
 
 #########################################################
 # PAINEL ADMINISTRATIVO
@@ -486,7 +491,7 @@ def admin_dashboard(request):
 
 try:
     FUSO_GRAFICO = ZoneInfo("America/Sao_Paulo")
-except Exception:  # sem base de fusos instalada
+except Exception:
     FUSO_GRAFICO = timezone.get_current_timezone()
 
 AGRUPAMENTOS = {
@@ -667,8 +672,6 @@ def produtos_adm(request):
     paginator = Paginator(produtos, 10)
     page_obj = paginator.get_page(request.GET.get('page'))
 
-    # Imagem mostrada = imagem da oferta mais recente que tiver foto;
-    # se não houver oferta com foto, usa a imagem guardada no produto.
     for produto in page_obj:
         oferta = (
             produto.ofertas
@@ -689,8 +692,8 @@ def excluir_produto_adm(request, id):
     nome = produto.nome
     total_ofertas = produto.ofertas.count()
 
-    produto.ofertas.all().delete()  # apaga as ofertas do produto (e os favoritos delas)
-    produto.delete()                # apaga o produto (e as curtidas dele)
+    produto.ofertas.all().delete()
+    produto.delete()
 
     messages.success(
         request,
@@ -932,7 +935,6 @@ def banners_adm(request):
 
     banners = Banner.objects.all()
 
-    # Busca
     busca = request.GET.get('q', '')
 
     if busca:
@@ -941,10 +943,8 @@ def banners_adm(request):
             Q(descricao__icontains=busca)
         )
 
-    # Ordenação
     banners = banners.order_by('ordem', '-criado_em')
 
-    # Paginação
     paginator = Paginator(banners, 10)
 
     page_number = request.GET.get('page')
@@ -1010,7 +1010,6 @@ def excluir_banner(request, id):
     return redirect('banners_adm')
 
 
-
 # =========================================================
 # CRUD USUÁRIO
 # =========================================================
@@ -1061,9 +1060,6 @@ def alterar_permissao_usuario(request, id):
         messages.error(request, "Ação inválida.")
 
     return redirect(destino)
-
-
-
 
 
 #suporte 

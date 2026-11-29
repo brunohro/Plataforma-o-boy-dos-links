@@ -148,24 +148,15 @@
                     <article class="favorites-card">
 
                         <div class="favorites-card__image">
-                            {% with primeira=produto.ofertas_ativas.0 %}
-                                {% if primeira and primeira.image_url %}
-                                    <img
-                                        src="{{ primeira.image_url.url }}"
-                                        alt="{{ produto.nome }}"
-                                        loading="lazy"
-                                    >
-                                {% elif produto.imagem %}
-                                    {# sem oferta ativa: usa a imagem guardada no produto #}
-                                    <img
-                                        src="{{ produto.imagem.url }}"
-                                        alt="{{ produto.nome }}"
-                                        loading="lazy"
-                                    >
-                                {% else %}
-                                    <i class="fa-regular fa-image"></i>
-                                {% endif %}
-                            {% endwith %}
+                            {% if produto.imagem_exibida %}
+                                <img
+                                    src="{{ produto.imagem_exibida.url }}"
+                                    alt="{{ produto.nome }}"
+                                    loading="lazy"
+                                >
+                            {% else %}
+                                <i class="fa-regular fa-image"></i>
+                            {% endif %}
 
                             <span class="favorites-card__badge">
                                 <i class="fa-solid fa-thumbs-up"></i>

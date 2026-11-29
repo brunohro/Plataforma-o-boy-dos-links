@@ -121,6 +121,18 @@
                                         Padrão
                                     </span>
                                 {% endif %}
+
+                                {% if not oferta.ativo %}
+                                    <span class="status-badge status-normal">
+                                        <i class="fa-solid fa-ban"></i>
+                                        Inativa
+                                    </span>
+                                {% elif not oferta.esta_ativa %}
+                                    <span class="status-badge status-normal">
+                                        <i class="fa-regular fa-clock"></i>
+                                        Expirada
+                                    </span>
+                                {% endif %}
                             </div>
                         </td>
 

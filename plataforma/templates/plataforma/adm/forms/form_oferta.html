@@ -181,16 +181,16 @@
                     </div>
 
                     <div class="oferta-field">
-                        <label for="duracao_horas">Duração (horas)</label>
+                        <label for="data_fim">Data e hora de validade *</label>
                         <input
-                            type="number"
-                            min="1"
-                            id="duracao_horas"
-                            name="duracao_horas"
+                            type="datetime-local"
+                            id="data_fim"
+                            name="data_fim"
                             class="oferta-input"
-                            value="{{ form.duracao_horas.value|default:24 }}"
+                            value="{% if form.is_bound %}{{ form.data_fim.value|default:'' }}{% else %}{{ oferta.data_fim|date:'Y-m-d\\TH:i'|default:'' }}{% endif %}"
+                            required
                         >
-                        {{ form.duracao_horas.errors }}
+                        {{ form.data_fim.errors }}
                     </div>
                 </div>
             </section>
@@ -238,6 +238,23 @@
                         <span class="oferta-option-text">
                             <strong>Oferta relâmpago</strong>
                             <small>Identificar como uma promoção relâmpago.</small>
+                        </span>
+                    </label>
+
+                    <label class="oferta-option" for="ativo">
+                        <input
+                            type="checkbox"
+                            id="ativo"
+                            name="ativo"
+                            class="oferta-checkbox"
+                            {% if form.ativo.value %}checked{% endif %}
+                        >
+                        <span class="oferta-option-icon destaque">
+                            <i class="fa-solid fa-check"></i>
+                        </span>
+                        <span class="oferta-option-text">
+                            <strong>Oferta ativa</strong>
+                            <small>Desmarque para tirar a oferta do ar.</small>
                         </span>
                     </label>
                 </div>

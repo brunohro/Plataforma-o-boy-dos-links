@@ -57,7 +57,7 @@ def ofertas_ativas_qs():
     agora = timezone.now()
     return (
         Oferta.objects
-        .filter(data_inicio__lte=agora, data_fim__gte=agora)
+        .filter(ativo=True, data_inicio__lte=agora, data_fim__gte=agora)
         .select_related("loja", "categoria", "cupom")
         .annotate(
             total_curtidas=Count("produto__curtidas", distinct=True),
@@ -183,7 +183,7 @@ def home(request):
         .annotate(
             total_ativas=Count(
                 "ofertas",
-                filter=Q(ofertas__data_inicio__lte=agora, ofertas__data_fim__gte=agora),
+                filter=Q(ofertas__ativo=True, ofertas__data_inicio__lte=agora, ofertas__data_fim__gte=agora),
             )
         )
         .order_by("-total_ativas", "nome")[:12]

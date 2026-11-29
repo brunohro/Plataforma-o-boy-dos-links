@@ -10,7 +10,7 @@ from django.db import models
 
 
 class UsuarioReal(AbstractUser):
-    nome_completo = models.CharField(max_length=150, blank=True)  # opcional
+    nome_completo = models.CharField(max_length=150, blank=True)  
     email = models.EmailField(unique=True)
     telefone = models.CharField(max_length=20, blank=True)
     data_nascimento = models.DateField(null=True, blank=True)
@@ -99,14 +99,9 @@ class DescontoCalculadoMixin(models.Model):
     preco_atual = models.DecimalField(max_digits=10, decimal_places=2)
     preco_anterior = models.DecimalField(max_digits=10, decimal_places=2)
 
-    duracao_horas = models.PositiveIntegerField(
-        "Duração (horas)",
-        default=24,
-        help_text="Por quantas horas a oferta fica no ar, a partir do cadastro.",
-    )
-
     data_inicio = models.DateTimeField(default=timezone.now, editable=False)
-    data_fim = models.DateTimeField(editable=False)
+    data_fim = models.DateTimeField("Data de validade")
+    ativo = models.BooleanField("Oferta ativa", default=True)
 
     class Meta:
         abstract = True
@@ -114,7 +109,6 @@ class DescontoCalculadoMixin(models.Model):
     def save(self, *args, **kwargs):
         if not self.data_inicio:
             self.data_inicio = timezone.now()
-        self.data_fim = self.data_inicio + timedelta(hours=self.duracao_horas)
         super().save(*args, **kwargs)
 
     @property
@@ -130,7 +124,8 @@ class DescontoCalculadoMixin(models.Model):
 
     @property
     def esta_ativa(self):
-        return self.data_inicio <= timezone.now() <= self.data_fim
+        """True se a oferta está ativa e dentro da validade."""
+        return self.ativo and self.data_inicio <= timezone.now() <= self.data_fim
 
     @property
     def tempo_restante(self):
@@ -138,6 +133,10 @@ class DescontoCalculadoMixin(models.Model):
 
     def clean(self):
         super().clean()
+        if self.data_fim and self.data_inicio and self.data_fim <= self.data_inicio:
+            raise ValidationError(
+                {"data_fim": "A data de validade deve ser depois do início da oferta."}
+            )
         if self.preco_anterior is not None and self.preco_atual is not None:
             if self.preco_atual > self.preco_anterior:
                 raise ValidationError(
@@ -148,7 +147,6 @@ class DescontoCalculadoMixin(models.Model):
 class Produto(models.Model):
 
     nome = models.CharField(max_length=100, unique=True)
-    # Imagem guardada do produto: serve quando todas as ofertas dele forem deletadas.
     imagem = models.ImageField(upload_to="ofertas/", blank=True, null=True)
     criado_em = models.DateTimeField(auto_now_add=True)
 
@@ -209,9 +207,6 @@ class Oferta(DescontoCalculadoMixin):
         return self.nome_produto
 
     def save(self, *args, **kwargs):
-        # Liga a oferta ao produto (cria o produto se ainda não existir).
-        # Ofertas com o mesmo nome de produto caem no mesmo produto.
-        # Se o nome for editado depois, a oferta passa para o produto com o novo nome.
         nome = " ".join((self.nome_produto or "").split())
         if self.produto_id is None or self.produto.nome.lower() != nome.lower():
             self.produto = Produto.buscar_ou_criar(nome)

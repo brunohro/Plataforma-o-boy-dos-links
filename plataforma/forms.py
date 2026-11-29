@@ -47,6 +47,8 @@ class OfertaForm(forms.ModelForm):
             "is_relampago",
             "preco_anterior",
             "preco_atual",
+            "data_fim",
+            "ativo",
         ]
         widgets = {
         'descricao': forms.Textarea(attrs={'rows': 4}),
@@ -69,6 +71,7 @@ class OfertaForm(forms.ModelForm):
         self.fields['cupom'].widget.attrs['class'] = 'form-select'
         self.fields['is_destaque'].widget.attrs['class'] = 'form-check-input'
         self.fields['is_relampago'].widget.attrs['class'] = 'form-check-input'
+        self.fields['ativo'].widget.attrs['class'] = 'form-check-input'
         self.fields['preco_atual'].widget.attrs['class'] = 'oferta-input'
         self.fields['preco_atual'].widget.attrs['placeholder'] = 'Ex.: 99.90'
         self.fields['preco_anterior'].widget.attrs['class'] = 'oferta-input'

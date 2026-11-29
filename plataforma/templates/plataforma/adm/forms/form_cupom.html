@@ -130,7 +130,7 @@
                             id="ativo"
                             name="ativo"
                             class="cupom-checkbox"
-                            {% if cupom.ativo or not modo_edicao %}checked{% endif %}
+                            {% if form.ativo.value %}checked{% endif %}
                         >
                         <span class="cupom-option-icon destaque">
                             <i class="fa-solid fa-check"></i>

@@ -66,7 +66,7 @@ class CategoriaAdmin(admin.ModelAdmin):
         return super().get_queryset(request).annotate(
             _ativas=Count(
                 "ofertas",
-                filter=Q(ofertas__data_inicio__lte=agora, ofertas__data_fim__gte=agora),
+                filter=Q(ofertas__ativo=True, ofertas__data_inicio__lte=agora, ofertas__data_fim__gte=agora),
             )
         )
 
@@ -114,6 +114,7 @@ class OfertaAdmin(DescontoAdminMixin, admin.ModelAdmin):
         "desconto_exibido",
         "data_inicio",
         "data_fim",
+        "ativo",
         "ativa",
         "is_destaque",
         "is_relampago",
@@ -123,6 +124,7 @@ class OfertaAdmin(DescontoAdminMixin, admin.ModelAdmin):
         "total_clicks",
     )
     list_filter = (
+        "ativo",
         "loja",
         "categoria",
         "is_destaque",
@@ -141,7 +143,6 @@ class OfertaAdmin(DescontoAdminMixin, admin.ModelAdmin):
         "desconto_exibido",
         "produto",
         "data_inicio",
-        "data_fim",
         "criado_em",
     )
     ordering = ("-criado_em",)

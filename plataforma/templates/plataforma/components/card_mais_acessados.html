@@ -18,7 +18,7 @@
 
         <div class="flash-grid">
 
-            {% for oferta in mais_acessadas %}
+            {% for oferta in mais_acessadas|slice:":4" %}
                 <article class="flash-card" id="oferta-{{ oferta.pk }}">
 
                     <div class="product-image">

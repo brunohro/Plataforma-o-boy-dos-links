@@ -4,42 +4,50 @@
 
         <h2 class="partner-stores__title">Lojas parceiras</h2>
 
-        <div class="partner-stores__grid">
+        <div class="partner-stores__carousel">
+            <button type="button" class="partner-stores__nav prev" onclick="scrollPartnerStores(-1)" aria-label="Anterior">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
 
-            {% for loja in lojas_parceiras %}
-                <a href="#" class="partner-store">
-                    <div class="partner-store__icon">
-                        {% if loja.logo_imagem %}
-                            <img
-                                src="{{ loja.logo_imagem.url }}"
-                                alt="Logo da {{ loja.nome }}"
-                                loading="lazy"
-                            >
-                        {% else %}
-                            <i class="fa-solid fa-shop"></i>
-                        {% endif %}
-                    </div>
-                    <h3 class="partner-store__name">
-                        {{ loja.nome }}
-                    </h3>
+            <div class="partner-stores__grid" id="partnerStoresTrack">
+                {% for loja in lojas_parceiras %}
+                    <a class="partner-store">
+                        <div class="partner-store__icon">
+                            {% if loja.logo_imagem %}
+                                <img
+                                    src="{{ loja.logo_imagem.url }}"
+                                    alt="Logo da {{ loja.nome }}"
+                                    loading="lazy"
+                                >
+                            {% else %}
+                                <i class="fa-solid fa-shop"></i>
+                            {% endif %}
+                        </div>
+                        <h3 class="partner-store__name">
+                            {{ loja.nome }}
+                        </h3>
 
-                    <div class="partner-store__rating">
-                        <span class="partner-store__stars">★★★★★</span>
-                        <span class="partner-store__score">5.0</span>
-                    </div>
+                        <div class="partner-store__rating">
+                            <span class="partner-store__stars">★★★★★</span>
+                            <span class="partner-store__score">5.0</span>
+                        </div>
 
-                    <p class="partner-store__coupons">
-                        {{ loja.total_cupons }} {% if loja.total_cupons == 1 %}cupom{% else %}cupons{% endif %}
+                        <p class="partner-store__coupons">
+                            {{ loja.total_cupons }} {% if loja.total_cupons == 1 %}cupom{% else %}cupons{% endif %}
+                        </p>
+
+                    </a>
+                {% empty %}
+                    <p class="partner-stores__empty">
+                        Nenhuma loja parceira cadastrada no momento.
                     </p>
+                {% endfor %}
+            </div>
 
-                </a>
-            {% empty %}
-                <p class="partner-stores__empty">
-                    Nenhuma loja parceira cadastrada no momento.
-                </p>
-            {% endfor %}
-
+            <button type="button" class="partner-stores__nav next" onclick="scrollPartnerStores(1)" aria-label="Próximo">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
         </div>
+
     </div>
 </section>
-

@@ -510,6 +510,43 @@
 }
 
 /* ========================================
+   PAGINATOR - VOLTAR E PRÓXIMO
+======================================== */
+
+.pagination__link {
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 13px;
+    white-space: nowrap;
+    transition: border-color 0.2s, color 0.2s;
+}
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-top: 40px;
+}
+
+.pagination__info {
+    color: #fff;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.pagination__link:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+
+
+/* ========================================
    RESPONSIVIDADE — NOTEBOOK / TABLET
 ======================================== */
 

@@ -156,6 +156,12 @@
 
                     <div class="oferta-field oferta-field-full">
                         <label for="image_url">Imagem da Oferta</label>
+
+                        {% if oferta and oferta.image_url %}
+                            <div class="oferta-form-preview mb-2">
+                                <img src="{{ oferta.image_url.url }}" alt="{{ oferta.titulo|default:'Imagem da oferta' }}" style="max-height: 150px; border-radius: 6px;">
+                            </div>
+                        {% endif %}
                         <input
                             type="file"
                             id="image_url"

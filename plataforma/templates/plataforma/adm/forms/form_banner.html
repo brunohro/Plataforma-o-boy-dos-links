@@ -168,11 +168,11 @@
                     </div>
                 </div>
 
-                {% if banner and banner.imagem %}
+                {% if form.instance.imagem %}
                 <div class="banner-form-preview">
                     <span>Imagem atual</span>
 
-                    <img src="{{ banner.imagem.url }}" alt="{{ banner.titulo }}">
+                    <img src="{{ form.instance.imagem.url }}" alt="{{ form.instance.titulo }}">
                 </div>
                 {% endif %}
 

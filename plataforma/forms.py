@@ -167,8 +167,8 @@ class BannerForm(forms.ModelForm):
                 'min': 0
             }),
 
-            'imagem': forms.ClearableFileInput(attrs={
-                'class': 'form-control'
+            'imagem': forms.FileInput(attrs={
+                'class': 'form-control', 'accept': 'image/*'
             }),
 
             'ativo': forms.CheckboxInput(attrs={

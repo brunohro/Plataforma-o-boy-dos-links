@@ -963,13 +963,10 @@ def banners_adm(request):
 
 @staff_member_required
 def cadastrar_editar_banner(request, id=None):
-    if id:
-        banner = get_object_or_404(Banner, id=id)
-    else:
-        banner = Banner()
+    banner = get_object_or_404(Banner, id=id) if id else None
 
     if request.method == 'POST':
-        form = BannerForm(request.POST, request.FILES)
+        form = BannerForm(request.POST, request.FILES, instance=banner)
 
         if form.is_valid():
             form.save()

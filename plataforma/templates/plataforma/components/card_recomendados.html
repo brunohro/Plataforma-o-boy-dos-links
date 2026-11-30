@@ -19,7 +19,7 @@
 
         <div class="flash-grid">
 
-            {% for oferta in recomendadas %}
+            {% for oferta in recomendadas|slice:":4" %}
                 <article class="flash-card" id="recomendada-{{ oferta.pk }}">
 
                     <div class="product-image">

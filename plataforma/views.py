@@ -38,6 +38,12 @@ TEMPLATE_CADASTRO_ETAPA2 = "plataforma/login/cadastroetapa2.html"
 # FUNÇÕES AUXILIARES (QUERYSETS / INTERAÇÕES)
 #########################################################
 
+# views.py
+from django.shortcuts import render
+from django.db.models import Q
+from .models import Oferta
+
+
 def cupons_ativos_qs():
     """Cupons em vigência no momento."""
     agora = timezone.now()

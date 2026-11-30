@@ -12,6 +12,10 @@ urlpatterns = [
     path("cadastro/", views.cadastro_etapa1, name="cadastro"),
     path('cadastro/etapa2/', views.cadastro_etapa2, name='cadastro_etapa2'),
 
+    # Busca na home page
+    path('buscar/', views.home, name='buscar_ofertas'),
+
+
     # Cliques, votos e favoritos
     path("ir/<int:pk>/", views.ir_para_oferta, name="ir_para_oferta"),
     path("ofertas/<int:pk>/votar/", views.votar_oferta, name="votar_oferta"),

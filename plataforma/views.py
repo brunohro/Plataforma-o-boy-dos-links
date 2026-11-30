@@ -243,7 +243,7 @@ def ofertas(request, tipo="todas"):
 def cupons(request):
     lista = cupons_ativos_qs().order_by("data_validade")
 
-    paginator = Paginator(lista, 2) 
+    paginator = Paginator(lista, 8) 
     pagina_atual = paginator.get_page(request.GET.get("page"))
 
     return render(request, "plataforma/cupons.html", {

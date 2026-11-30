@@ -217,6 +217,10 @@
                 Ofertas Relâmpago
             </a>
 
+            <a href="{% if request.path == '/' %}#ofertasDestaque{% else %}{% url 'index' %}#ofertasDestaque{% endif %}">
+                Ofertas Destaque
+            </a>
+
             <a href="{% if request.path == '/' %}#AdicionadosRecentemente{% else %}{% url 'index' %}#AdicionadosRecentemente{% endif %}">
                 Adicionados Recentemente
             </a>

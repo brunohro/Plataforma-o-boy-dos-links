@@ -119,22 +119,41 @@ def conta_visita(view):
     return interna
 
 
-def ofertas_recomendadas(user):
-    """Retorna ofertas recomendadas com base nas interações do usuário."""
-    if user.is_authenticated:
-        interacoes_usuario = interacoes(user)
-        categorias_interagidas = (
-            Oferta.objects
-            .filter(id__in=interacoes_usuario["votos"] | interacoes_usuario["favoritos"])
-            .values_list("categoria_id", flat=True)
-        )
-        return (
-            ofertas_ativas_qs()
-            .filter(categoria_id__in=categorias_interagidas)
-            .exclude(id__in=interacoes_usuario["votos"] | interacoes_usuario["favoritos"])
-            .order_by("-data_inicio")[:8]
-        )
-    return ofertas_ativas_qs().order_by("-data_inicio")[:8]
+def ofertas_recomendadas(user, base=None):
+    """Ofertas recomendadas com base nos clicks, curtidas e favoritos do usuário."""
+    if base is None:
+        base = ofertas_ativas_qs()
+
+    
+    if not user.is_authenticated:
+        return base.order_by("-total_clicks")
+
+    categorias = set(
+        ClickOferta.objects.filter(usuario=user).values_list("oferta__categoria_id", flat=True)
+    )
+    categorias |= set(
+        Oferta.objects.filter(produto__curtidas__usuario=user).values_list("categoria_id", flat=True)
+    )
+    categorias |= set(
+        Favorito.objects.filter(usuario=user).values_list("oferta__categoria_id", flat=True)
+    )
+    categorias.discard(None)
+
+    # ofertas que ele já viu não voltam
+    ja_vistas = set(ClickOferta.objects.filter(usuario=user).values_list("oferta_id", flat=True))
+    ja_vistas |= set(Oferta.objects.filter(produto__curtidas__usuario=user).values_list("id", flat=True))
+    ja_vistas |= set(Favorito.objects.filter(usuario=user).values_list("oferta_id", flat=True))
+
+    # sem histórico ainda: mostra as mais acessadas
+    if not categorias:
+        return base.order_by("-total_clicks")
+
+    return (
+        base
+        .filter(categoria_id__in=categorias)
+        .exclude(id__in=ja_vistas)
+        .order_by("-total_clicks", "-data_inicio")
+    )
 
 
 #########################################################
@@ -223,6 +242,9 @@ def ofertas(request, tipo="todas"):
 
     if categoria_atual:
         lista = lista.filter(categoria__id=categoria_atual)
+
+    if tipo == "recomendados":
+        lista = ofertas_recomendadas(request.user, base=lista)
 
     context = {
         "ofertas": lista,

@@ -221,6 +221,10 @@
                 Ofertas Destaque
             </a>
 
+            <a href="{% if request.path == '/' %}#Recomendados{% else %}{% url 'index' %}#Recomendados{% endif %}">
+                Recomendados
+            </a>
+
             <a href="{% if request.path == '/' %}#AdicionadosRecentemente{% else %}{% url 'index' %}#AdicionadosRecentemente{% endif %}">
                 Adicionados Recentemente
             </a>

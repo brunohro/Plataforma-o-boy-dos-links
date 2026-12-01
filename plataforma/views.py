@@ -1102,7 +1102,7 @@ def suporte(request):
     return render(request, "plataforma/suporte.html")
 
 
-#editae dados do usuário
+#editar dados do usuário
 @login_required
 def editar_perfil(request):
     usuario = request.user

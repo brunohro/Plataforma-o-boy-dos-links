@@ -14,29 +14,39 @@
                 <span>Novas ofertas todos os dias.</span>
             </div>
 
-            <nav class="page-offers-nav" aria-label="Categorias de ofertas">
+            <div class="page-offers-carousel-wrapper">
+                <button type="button" class="carousel-arrow prev" id="cat-prev" onclick="scrollOfferCategories(-1)" aria-label="Anterior">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
 
-                <a href="{% url 'ofertas' %}"
-                   class="page-offers-nav-item {% if tipo_pagina == 'todas' and not categoria_atual %}active{% endif %}">
-                    <i class="fa-solid fa-tags"></i>
-                    <span>Todas as ofertas</span>
-                </a>
+                <nav class="page-offers-nav" id="categoriesOffer" aria-label="Categorias de ofertas">
 
-                <a href="{% url 'ofertas_relampago' %}"
-                   class="page-offers-nav-item {% if tipo_pagina == 'relampago' %}active{% endif %}">
-                    <i class="fa-solid fa-bolt"></i>
-                    <span>Relâmpago</span>
-                </a>
+                    <a href="{% url 'ofertas' %}"
+                    class="page-offers-nav-item {% if tipo_pagina == 'todas' and not categoria_atual %}active{% endif %}">
+                        <i class="fa-solid fa-tags"></i>
+                        <span>Todas as ofertas</span>
+                    </a>
 
-                {% for categoria in categorias %}
-                <a href="?categoria={{ categoria.id }}"
-                   class="page-offers-nav-item {% if categoria_atual == categoria.id|stringformat:'s' %}active{% endif %}">
-                    <i class="fa-solid fa-tag"></i>
-                    <span>{{ categoria.nome }}</span>
-                </a>
-                {% endfor %}
+                    <a href="{% url 'ofertas_relampago' %}"
+                    class="page-offers-nav-item {% if tipo_pagina == 'relampago' %}active{% endif %}">
+                        <i class="fa-solid fa-bolt"></i>
+                        <span>Relâmpago</span>
+                    </a>
 
-            </nav>
+                    {% for categoria in categorias %}
+                    <a href="?categoria={{ categoria.id }}"
+                    class="page-offers-nav-item {% if categoria_atual == categoria.id|stringformat:'s' %}active{% endif %}">
+                        <i class="fa-solid fa-tag"></i>
+                        <span>{{ categoria.nome }}</span>
+                    </a>
+                    {% endfor %}
+
+                </nav>
+
+                <button type="button" class="carousel-arrow next" id="cat-next" onclick="scrollOfferCategories(1)" aria-label="Próximo">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
 
         </div>
     </header>
@@ -178,6 +188,33 @@
                 {% endfor %}
 
             </div>
+            
+            <!-- Paginação -->
+            {% if ofertas.has_other_pages %}
+            <nav class="pagination" aria-label="Paginação">
+
+                {% if ofertas.has_previous %}
+                    <a href="?page={{ ofertas.previous_page_number }}{% if categoria_atual %}&categoria={{ categoria_atual }}{% endif %}" 
+                    class="pagination__link" 
+                    aria-label="Página anterior">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </a>
+                {% endif %}
+
+                <span class="pagination__info">
+                    Página {{ ofertas.number }} de {{ ofertas.paginator.num_pages }}
+                </span>
+
+                {% if ofertas.has_next %}
+                    <a href="?page={{ ofertas.next_page_number }}{% if categoria_atual %}&categoria={{ categoria_atual }}{% endif %}" 
+                    class="pagination__link" 
+                    aria-label="Próxima página">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+                {% endif %}
+
+            </nav>
+            {% endif %}
 
         </main>
 

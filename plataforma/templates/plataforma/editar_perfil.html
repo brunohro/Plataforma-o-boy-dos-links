@@ -1,75 +1,81 @@
 {% extends 'plataforma/base.html' %}
 {% load static %}
 
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-    <link rel="stylesheet" href="{% static 'css/cadastro.css' %}">
-{% endblock %}
-
 {% block content %}
+<link rel="stylesheet" href="{% static 'css/editar-perfil.css' %}">
 
-<div class="cadastro-container">
+<div class="ep-page">
+    <div class="ep-container">
 
-    <div class="cadastro-area">
+        <header class="ep-header">
+            <h1>Meu <span>Perfil</span></h1>
+            <p>Atualize seus dados pessoais e informações complementares.</p>
+        </header>
 
-        <h1 class="cadastro-titulo">
-            Meu <span>Perfil</span>
-        </h1>
+        <form method="POST" class="ep-form">
+            {% csrf_token %}
 
-        <div class="cadastro-box">
+            {% if form1.non_field_errors or form2.non_field_errors %}
+                <div class="ep-alert">
+                    {% for error in form1.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                    {% for error in form2.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                </div>
+            {% endif %}
 
-            <h2 class="cadastro-subtitulo">Editar informações</h2>
+            <section class="ep-card">
+                <div class="ep-card__header">
+                    <div class="ep-card__icon"><i class="fa-solid fa-user"></i></div>
+                    <div>
+                        <h2 class="ep-card__title">Dados pessoais</h2>
+                        <p class="ep-card__text">Usuário, e-mail e senha de acesso.</p>
+                    </div>
+                </div>
 
-            <p class="cadastro-descricao">
-                Atualize seus dados pessoais e informações complementares.
-            </p>
-
-            <form method="POST">
-                {% csrf_token %}
-
-                <div class="cadastro-campo">
-                    <h3 class="cadastro-subtitulo">Dados pessoais</h3>
-
+                <div class="ep-grid">
                     {% for field in form1 %}
-                        <label for="{{ field.id_for_label }}">
-                            {{ field.label }}
-                        </label>
-
-                        {{ field }}
-
-                        {% for error in field.errors %}
-                            <small>{{ error }}</small>
-                        {% endfor %}
+                        <div class="ep-field">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <small class="ep-error">{{ error }}</small>
+                            {% endfor %}
+                        </div>
                     {% endfor %}
                 </div>
+            </section>
 
-                <div class="cadastro-campo">
-                    <h3 class="cadastro-subtitulo">Informações complementares</h3>
+            <section class="ep-card">
+                <div class="ep-card__header">
+                    <div class="ep-card__icon"><i class="fa-solid fa-id-card"></i></div>
+                    <div>
+                        <h2 class="ep-card__title">Informações complementares</h2>
+                        <p class="ep-card__text">Nome completo, telefone, nascimento e sexo.</p>
+                    </div>
+                </div>
 
+                <div class="ep-grid">
                     {% for field in form2 %}
-                        <label for="{{ field.id_for_label }}">
-                            {{ field.label }}
-                        </label>
-
-                        {{ field }}
-
-                        {% for error in field.errors %}
-                            <small>{{ error }}</small>
-                        {% endfor %}
+                        <div class="ep-field">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <small class="ep-error">{{ error }}</small>
+                            {% endfor %}
+                        </div>
                     {% endfor %}
                 </div>
+            </section>
 
-                <button type="submit" class="cadastro-botao">
-                    Salvar alterações
+            <div class="ep-actions">
+                <a href="{% url 'minha_conta' request.user.id %}" class="ep-btn ep-btn--ghost">
+                    Voltar ao perfil
+                </a>
+                <button type="submit" class="ep-btn ep-btn--primary">
+                    <i class="fa-solid fa-check"></i> Salvar alterações
                 </button>
+            </div>
 
-            </form>
-
-            <p class="cadastro-cadastro">
-                <a href="{% url 'minha_conta' request.user.id %}">Voltar ao perfil</a>
-            </p>
-
-        </div>
+        </form>
     </div>
 </div>
 {% endblock %}

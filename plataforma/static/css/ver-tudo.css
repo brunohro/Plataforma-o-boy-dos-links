@@ -599,16 +599,16 @@
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background-color: #1f1f1f;
-    border: 1px solid #2e2e2e;
-    color: #f3f4f6;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
     cursor: pointer;
     flex-shrink: 0;
     transition: background-color 0.2s ease;
 }
 
 .carousel-arrow:hover {
-    background-color: #2b2b2b;
+    background-color: var(--primary);
 }
 
 .carousel-arrow.prev {

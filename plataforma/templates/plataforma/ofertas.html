@@ -178,6 +178,33 @@
                 {% endfor %}
 
             </div>
+            
+            <!-- Paginação -->
+            {% if ofertas.has_other_pages %}
+            <nav class="pagination" aria-label="Paginação">
+
+                {% if ofertas.has_previous %}
+                    <a href="?page={{ ofertas.previous_page_number }}{% if categoria_atual %}&categoria={{ categoria_atual }}{% endif %}" 
+                    class="pagination__link" 
+                    aria-label="Página anterior">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </a>
+                {% endif %}
+
+                <span class="pagination__info">
+                    Página {{ ofertas.number }} de {{ ofertas.paginator.num_pages }}
+                </span>
+
+                {% if ofertas.has_next %}
+                    <a href="?page={{ ofertas.next_page_number }}{% if categoria_atual %}&categoria={{ categoria_atual }}{% endif %}" 
+                    class="pagination__link" 
+                    aria-label="Próxima página">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+                {% endif %}
+
+            </nav>
+            {% endif %}
 
         </main>
 

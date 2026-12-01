@@ -252,8 +252,11 @@ def ofertas(request, tipo="todas"):
     if tipo == "recomendados":
         lista = ofertas_recomendadas(request.user, base=lista)
 
+    paginator = Paginator(lista, 8) 
+    pagina_atual = paginator.get_page(request.GET.get("page"))
+
     context = {
-        "ofertas": lista,
+        "ofertas": pagina_atual,
         "categorias": categorias,
         "tipo_pagina": tipo,
         "categoria_atual": categoria_atual,

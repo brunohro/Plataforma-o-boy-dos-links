@@ -534,7 +534,7 @@
 }
 
 .pagination__info {
-    color: #fff;
+    color: var(--text-primary);
     font-size: 14px;
     white-space: nowrap;
 }

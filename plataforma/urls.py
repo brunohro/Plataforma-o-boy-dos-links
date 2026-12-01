@@ -28,6 +28,7 @@ urlpatterns = [
     #conta
     
     path("minhaConta/<int:id>", views.minha_conta, name="minha_conta"),
+    path('editarPerfil', views.editar_perfil, name="editar_perfil"),
 
     #ofertas e cupons
     path("ofertas/", views.ofertas, name="ofertas"),

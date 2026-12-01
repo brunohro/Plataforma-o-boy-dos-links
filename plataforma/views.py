@@ -16,7 +16,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST, require_GET
 from .forms import CadastroEtapa1Form, CadastroEtapa2Form, OfertaForm, CategoriaForm, LojaParceiraForm, CupomForm, BannerForm
 from .models import Banner, Categoria, Cupom, Favorito, LojaParceira, Oferta, Produto, Curtida, UsuarioReal, ClickOferta, ClickCupom, FavoritoCupom, Visita
-from django.contrib.auth import login
+from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.paginator import Paginator
@@ -168,9 +168,9 @@ def ofertas_recomendadas(user, base=None):
 
 
 # MEU PERFIL 
-
+@login_required
 def minha_conta(request, id):
-    usuario = UsuarioReal.objects.get(id=id)
+    usuario = request.user
     return render(request, "plataforma/minha_conta.html", {"usuario": usuario})
 
 
@@ -437,6 +437,7 @@ def login_view(request):
         if form.is_valid():
             login(request, form.get_user())
             return redirect("index")
+            
     else:
         form = AuthenticationForm()
     return render(request, TEMPLATE_LOGIN, {"form": form})
@@ -1096,3 +1097,31 @@ def alterar_permissao_usuario(request, id):
 
 def suporte(request):
     return render(request, "plataforma/suporte.html")
+
+
+#editae dados do usuário
+@login_required
+def editar_perfil(request):
+    usuario = request.user
+
+    if request.method == 'POST':
+        form1 = CadastroEtapa1Form(request.POST, instance=usuario, edicao=True)
+        form2 = CadastroEtapa2Form(request.POST, instance=usuario)
+
+        if form1.is_valid() and form2.is_valid():
+            form1.save()
+            form2.save()
+
+            update_session_auth_hash(request, usuario)
+
+            messages.success(request, "Dados atualizados com sucesso!")
+            return redirect("minha_conta", id=usuario.id)
+    
+    else:
+        form1 = CadastroEtapa1Form(instance=usuario, edicao=True)
+        form2 = CadastroEtapa2Form(instance=usuario)
+
+    return render(request, "plataforma/editar_perfil.html", {
+        'form1': form1,
+        'form2': form2
+    })

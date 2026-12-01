@@ -80,7 +80,12 @@
                         {% else %}Usuário{% endif %}
                     </strong>
                 </div>
-
+                <div class="profile-card__actions">
+                    <a href="{% url 'editar_perfil' %}" class="profile-action">
+                        <i class="fa-solid fa-user-pen"></i>
+                            Editar perfil
+                    </a>
+                </div>
             </div>
 
         </div>

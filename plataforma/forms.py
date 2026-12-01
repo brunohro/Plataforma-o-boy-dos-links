@@ -11,6 +11,58 @@ class CadastroEtapa1Form(UserCreationForm):
             "email"
         ]
 
+    def __init__(self, *args, edicao=False, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.edicao = edicao
+
+        if edicao:
+            self.fields["password1"].required = False
+            self.fields["password2"].required = False
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        senha1 = cleaned_data.get("password1")
+        senha2 = cleaned_data.get("password2")
+
+        if not senha1 and not senha2:
+            return cleaned_data
+
+        return cleaned_data
+
+    def clean_username(self):
+        username = self.cleaned_data.get("username")
+
+        if self.edicao:
+            usuario_existente = UsuarioReal.objects.filter(
+                username=username
+            ).exclude(pk=self.instance.pk)
+
+            if usuario_existente.exists():
+                raise forms.ValidationError(
+                    "Este nome de usuário já está em uso."
+                )
+
+        return username
+
+    def save(self, commit=True):
+        if not self.edicao:
+            return super().save(commit)
+
+        usuario = super(UserCreationForm, self).save(commit=False)
+
+        senha = self.cleaned_data.get("password1")
+
+        if senha:
+            usuario.set_password(senha)
+
+        if commit:
+            usuario.save()
+
+        return usuario
+
+    
 class CadastroEtapa2Form(forms.ModelForm):
     class Meta:
         model = UsuarioReal
@@ -22,7 +74,10 @@ class CadastroEtapa2Form(forms.ModelForm):
         ]
 
         widgets = {
-            "data_nascimento": forms.DateInput(attrs={"type": "date"}),
+            'data_nascimento': forms.DateInput(
+            attrs={'type': 'date'},
+            format='%Y-%m-%d'
+            )
         }
 
 

@@ -242,6 +242,7 @@ def ofertas(request, tipo="todas"):
     categorias = Categoria.objects.all()
 
     categoria_atual = request.GET.get("categoria", "")
+    termo = request.GET.get("q", "").strip()
 
     if tipo == "relampago":
         lista = lista.filter(is_relampago=True)
@@ -252,6 +253,14 @@ def ofertas(request, tipo="todas"):
     if tipo == "recomendados":
         lista = ofertas_recomendadas(request.user, base=lista)
 
+    if termo:
+        lista = lista.filter(
+            Q(nome_produto__icontains=termo)
+            | Q(descricao__icontains=termo)
+            | Q(loja__nome__icontains=termo)
+            | Q(categoria__nome__icontains=termo)
+        ).distinct()
+
     paginator = Paginator(lista, 8) 
     pagina_atual = paginator.get_page(request.GET.get("page"))
 
@@ -260,6 +269,7 @@ def ofertas(request, tipo="todas"):
         "categorias": categorias,
         "tipo_pagina": tipo,
         "categoria_atual": categoria_atual,
+        "termo": termo,
         **interacoes(request.user),
     }
 

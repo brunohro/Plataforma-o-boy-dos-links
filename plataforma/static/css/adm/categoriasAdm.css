@@ -192,16 +192,6 @@
     background: var(--primary-hover);
 }
 
-.categorias-clear {
-    color: var(--text-secondary);
-    font-size: 12px;
-    text-decoration: none;
-}
-
-.categorias-clear:hover {
-    color: var(--primary);
-}
-
 /* Tabela */
 
 .categorias-table-wrapper {

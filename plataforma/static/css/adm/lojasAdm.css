@@ -192,16 +192,6 @@
     background: var(--primary-hover);
 }
 
-.lojas-clear {
-    color: var(--text-secondary);
-    font-size: 12px;
-    text-decoration: none;
-}
-
-.lojas-clear:hover {
-    color: var(--primary);
-}
-
 /* Tabela */
 
 .lojas-table-wrapper {

@@ -217,6 +217,10 @@
 
 
         <div class="categories-links">
+            <a href="{% url 'ofertas' %}">
+                Todas as Ofertas
+            </a>
+
             <a href="{% if request.path == '/' %}#ofertasRelampago{% else %}{% url 'index' %}#ofertasRelampago{% endif %}">
                 Ofertas Relâmpago
             </a>
@@ -247,6 +251,9 @@
         </div>
 
         <ul class="mobile-menu-list">
+            <li>
+                <a href="{% url 'ofertas' %}">Todas as Ofertas</a>
+            </li>
             {% for categoria in categorias_header %}
             <li>
                 <a href="/categoria/{{categoria.slug}}">{{categoria.nome}}</a>

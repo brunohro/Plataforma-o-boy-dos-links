@@ -185,7 +185,7 @@ def home(request):
     recentes = ativas.filter(is_relampago=False, is_destaque=False).order_by("-criado_em")[:8]
     ofertas_relampago = ativas.filter(is_relampago=True).order_by("data_fim")[:4]
     ofertas_destaque = ativas.filter(is_destaque=True, is_relampago=False).order_by("-criado_em")[:8]
-    mais_votadas = ativas.order_by("-total_curtidas")[:8]
+    mais_votadas = ativas.filter(total_curtidas__gt=0).order_by("-total_curtidas", "-criado_em")[:8]
     mais_favoritas = ativas.order_by("-total_favoritos")[:8]
     mais_acessadas = ativas.order_by("-total_clicks")[:8]
     recomendadas = ofertas_recomendadas(request.user)[:8]
@@ -247,6 +247,9 @@ def ofertas(request, tipo="todas"):
     if tipo == "relampago":
         lista = lista.filter(is_relampago=True)
 
+    if tipo == "destaque":
+        lista = lista.filter(is_destaque=True, is_relampago=False)
+
     if categoria_atual:
         lista = lista.filter(categoria__id=categoria_atual)
 
@@ -261,6 +264,17 @@ def ofertas(request, tipo="todas"):
             | Q(categoria__nome__icontains=termo)
         ).distinct()
 
+    ordem = request.GET.get("ordem", "")
+    if ordem == "" and tipo != "recomendados":
+        ordem = "recentes"
+
+    if ordem == "recentes":
+        lista = lista.order_by("-criado_em")
+    elif ordem == "mais-acessados":
+        lista = lista.order_by("-total_clicks", "-criado_em")
+    elif ordem == "mais-curtidos":
+        lista = lista.order_by("-total_curtidas", "-criado_em")
+
     paginator = Paginator(lista, 8) 
     pagina_atual = paginator.get_page(request.GET.get("page"))
 
@@ -269,6 +283,7 @@ def ofertas(request, tipo="todas"):
         "categorias": categorias,
         "tipo_pagina": tipo,
         "categoria_atual": categoria_atual,
+        "ordem_atual": ordem,
         "termo": termo,
         **interacoes(request.user),
     }

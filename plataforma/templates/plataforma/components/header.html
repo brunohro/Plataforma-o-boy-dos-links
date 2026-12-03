@@ -225,18 +225,6 @@
                 Ofertas Destaque
             </a>
 
-            <a href="{% if request.path == '/' %}#Recomendados{% else %}{% url 'index' %}#Recomendados{% endif %}">
-                Recomendados
-            </a>
-
-            <a href="{% if request.path == '/' %}#AdicionadosRecentemente{% else %}{% url 'index' %}#AdicionadosRecentemente{% endif %}">
-                Adicionados Recentemente
-            </a>
-
-            <a href="{% if request.path == '/' %}#MaisAcessados{% else %}{% url 'index' %}#MaisAcessados{% endif %}">
-                Mais Acessados
-            </a>
-
             <a href="{% if request.path == '/' %}#lojas{% else %}{% url 'index' %}#lojas{% endif %}">
                 Lojas Parceiras
             </a>

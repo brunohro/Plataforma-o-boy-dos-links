@@ -80,6 +80,7 @@ urlpatterns = [
 
 
     path("ofertas/relampago/",views.ofertas,{"tipo": "relampago"}, name="ofertas_relampago",),
+    path("ofertas/destaque/", views.ofertas, {"tipo": "destaque"}, name="ofertas_destaque"),
     path("ofertas/recomendados/", views.ofertas, {"tipo": "recomendados"}, name="ofertas_recomendados"),
     path("promocoes/", RedirectView.as_view(pattern_name="ofertas", permanent=True)),
 

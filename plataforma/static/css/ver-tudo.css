@@ -824,3 +824,22 @@
         font-size: 13px;
     }
 }
+
+
+.page-offers-favorite-button.is-active {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #FFFFFF;
+}
+
+.page-offers-product-content .flash-card__engagement {
+    width: 100%;
+}
+
+.page-offers-empty {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 32px 0;
+    color: var(--text-muted);
+    text-align: center;
+}

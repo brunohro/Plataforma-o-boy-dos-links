@@ -33,6 +33,12 @@
                         <span>Relâmpago</span>
                     </a>
 
+                    <a href="{% url 'ofertas_recomendados' %}"
+                    class="page-offers-nav-item {% if tipo_pagina == 'recomendados' %}active{% endif %}">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Recomendados</span>
+                    </a>
+
                     {% for categoria in categorias %}
                     <a href="?categoria={{ categoria.id }}"
                     class="page-offers-nav-item {% if categoria_atual == categoria.id|stringformat:'s' %}active{% endif %}">
@@ -70,6 +76,10 @@
                 <a href="{% url 'ofertas_relampago' %}" class="page-offers-filter-link">
                     Oferta relâmpago
                 </a>
+
+                <a href="{% url 'ofertas_recomendados' %}" class="page-offers-filter-link">
+                    Recomendados
+                </a>
             </section>
 
             <section class="page-offers-filter-section">
@@ -89,8 +99,13 @@
 
             <div class="page-offers-toolbar">
                 <div>
-                    <h2>Ofertas para você</h2>
-                    <p>Produtos selecionados com ótimos preços.</p>
+                    {% if tipo_pagina == 'recomendados' %}
+                        <h2>Recomendados para você</h2>
+                        <p>Baseado nas ofertas que você clicou, curtiu e favoritou.</p>
+                    {% else %}
+                        <h2>Ofertas para você</h2>
+                        <p>Produtos selecionados com ótimos preços.</p>
+                    {% endif %}
                 </div>
 
                 <label class="page-offers-sort">
@@ -106,7 +121,7 @@
 
                 {% for oferta in ofertas %}
 
-                    <article class="page-offers-card">
+                    <article class="page-offers-card" id="oferta-{{ oferta.pk }}">
 
                         <div class="page-offers-product-image">
 
@@ -114,12 +129,20 @@
                                 -{{ oferta.desconto|floatformat:0 }}%
                             </span>
 
-                            <button
-                                type="button"
-                                class="page-offers-favorite-button
-                                aria-label="Adicionar aos favoritos">
-                                ♡
-                            </button>
+                            <form method="post" action="{% url 'favoritar_oferta' oferta.pk %}">
+                                {% csrf_token %}
+                                <button
+                                    type="submit"
+                                    class="page-offers-favorite-button {% if oferta.id in favoritos_ids %}is-active{% endif %}"
+                                    aria-label="Favoritar oferta"
+                                >
+                                    {% if oferta.id in favoritos_ids %}
+                                        <i class="fa-solid fa-heart"></i>
+                                    {% else %}
+                                        <i class="fa-regular fa-heart"></i>
+                                    {% endif %}
+                                </button>
+                            </form>
 
                             {% if oferta.image_url %}
                                 <img
@@ -173,8 +196,29 @@
                                 </div>
                             {% endif %}
 
+                            <div class="flash-card__engagement">
+
+                                <form method="post" action="{% url 'votar_oferta' oferta.pk %}">
+                                    {% csrf_token %}
+                                    <button
+                                        type="submit"
+                                        class="vote-button {% if oferta.id in votos_ids %}is-active{% endif %}"
+                                        aria-label="Curtir oferta"
+                                    >
+                                        <i class="fa-solid fa-thumbs-up"></i>
+                                        {{ oferta.total_curtidas }}
+                                    </button>
+                                </form>
+
+                                <span class="click-count">
+                                    <i class="fa-solid fa-eye"></i>
+                                    {{ oferta.total_clicks }}
+                                </span>
+
+                            </div>
+
                             <a
-                                href="{{ oferta.link_afiliado }}"
+                                href="{% url 'ir_para_oferta' oferta.pk %}"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 class="page-offers-button">
@@ -185,6 +229,8 @@
 
                     </article>
 
+                {% empty %}
+                    <p class="page-offers-empty">Nenhuma oferta encontrada por enquanto.</p>
                 {% endfor %}
 
             </div>

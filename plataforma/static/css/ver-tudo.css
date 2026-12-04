@@ -107,7 +107,15 @@
     color: var(--text-primary);
 }
 
-.page-offers-nav-item:hover i {
+.page-offers-nav-item img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    transition: transform 0.2s ease;
+}
+
+.page-offers-nav-item:hover i,
+.page-offers-nav-item:hover img {
     transform: translateY(-2px);
 }
 
@@ -200,6 +208,11 @@
 .page-offers-filter-link:hover {
     padding-left: 4px;
     color: var(--primary);
+}
+
+.page-offers-filter-link.active {
+    color: var(--primary);
+    font-weight: 600;
 }
 
 
@@ -431,10 +444,9 @@
 
 .page-offers-product-meta {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
 
     width: 100%;
     margin-bottom: 8px;
@@ -826,6 +838,7 @@
 }
 
 
+/* Favorito marcado, curtir/visualizações e lista vazia na página de ofertas */
 .page-offers-favorite-button.is-active {
     border-color: var(--primary);
     background: var(--primary);

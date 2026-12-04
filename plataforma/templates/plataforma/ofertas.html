@@ -21,34 +21,14 @@
 
                 <nav class="page-offers-nav" id="categoriesOffer" aria-label="Categorias de ofertas">
 
-                    <a href="{% url 'ofertas' %}"
-                    class="page-offers-nav-item {% if tipo_pagina == 'todas' and not categoria_atual %}active{% endif %}">
-                        <i class="fa-solid fa-tags"></i>
-                        <span>Todas as ofertas</span>
-                    </a>
-
-                    <a href="{% url 'ofertas_relampago' %}"
-                    class="page-offers-nav-item {% if tipo_pagina == 'relampago' %}active{% endif %}">
-                        <i class="fa-solid fa-bolt"></i>
-                        <span>Relâmpago</span>
-                    </a>
-
-                    <a href="{% url 'ofertas_destaque' %}"
-                    class="page-offers-nav-item {% if tipo_pagina == 'destaque' %}active{% endif %}">
-                        <i class="fa-solid fa-star"></i>
-                        <span>Destaque</span>
-                    </a>
-
-                    <a href="{% url 'ofertas_recomendados' %}"
-                    class="page-offers-nav-item {% if tipo_pagina == 'recomendados' %}active{% endif %}">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        <span>Recomendados</span>
-                    </a>
-
                     {% for categoria in categorias %}
                     <a href="?categoria={{ categoria.id }}"
                     class="page-offers-nav-item {% if categoria_atual == categoria.id|stringformat:'s' %}active{% endif %}">
-                        <i class="fa-solid fa-tag"></i>
+                        {% if categoria.icone_imagem %}
+                            <img src="{{ categoria.icone_imagem.url }}" alt="{{ categoria.nome }}">
+                        {% else %}
+                            <i class="fa-solid fa-tag"></i>
+                        {% endif %}
                         <span>{{ categoria.nome }}</span>
                     </a>
                     {% endfor %}
@@ -75,19 +55,19 @@
             <section class="page-offers-filter-section">
                 <h3>Tipo de promoção</h3>
 
-                <a href="{% url 'ofertas' %}" class="page-offers-filter-link">
+                <a href="{% url 'ofertas' %}" class="page-offers-filter-link {% if tipo_pagina == 'todas' and not categoria_atual %}active{% endif %}">
                     Todas as ofertas
                 </a>
 
-                <a href="{% url 'ofertas_relampago' %}" class="page-offers-filter-link">
+                <a href="{% url 'ofertas_relampago' %}" class="page-offers-filter-link {% if tipo_pagina == 'relampago' %}active{% endif %}">
                     Oferta relâmpago
                 </a>
 
-                <a href="{% url 'ofertas_destaque' %}" class="page-offers-filter-link">
+                <a href="{% url 'ofertas_destaque' %}" class="page-offers-filter-link {% if tipo_pagina == 'destaque' %}active{% endif %}">
                     Ofertas em destaque
                 </a>
 
-                <a href="{% url 'ofertas_recomendados' %}" class="page-offers-filter-link">
+                <a href="{% url 'ofertas_recomendados' %}" class="page-offers-filter-link {% if tipo_pagina == 'recomendados' %}active{% endif %}">
                     Recomendados
                 </a>
             </section>
@@ -97,7 +77,7 @@
 
                 {% for categoria in categorias %}
                     <a href="?categoria={{ categoria.id }}"
-                       class="page-offers-filter-link">
+                       class="page-offers-filter-link {% if categoria_atual == categoria.id|stringformat:'s' %}active{% endif %}">
                         {{ categoria.nome }}
                     </a>
                 {% endfor %}
@@ -128,9 +108,6 @@
                     <label class="page-offers-sort">
                         <span>Ordenar:</span>
                         <select name="ordem" onchange="this.form.submit()">
-                            {% if tipo_pagina == 'recomendados' %}
-                                <option value="" {% if not ordem_atual %}selected{% endif %}>Recomendados primeiro</option>
-                            {% endif %}
                             <option value="recentes" {% if ordem_atual == 'recentes' %}selected{% endif %}>Mais recentes</option>
                             <option value="mais-acessados" {% if ordem_atual == 'mais-acessados' %}selected{% endif %}>Mais acessados</option>
                             <option value="mais-curtidos" {% if ordem_atual == 'mais-curtidos' %}selected{% endif %}>Mais curtidos</option>

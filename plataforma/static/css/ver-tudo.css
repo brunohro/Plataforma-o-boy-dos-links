@@ -602,7 +602,15 @@
 }
 
 .page-offers-nav-item {
-    flex: 0 0 auto; /* Impede que os itens espremam ou quebrem linha */
+    flex: 0 0 110px;
+    width: 110px;
+}
+
+.page-offers-nav-item span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .carousel-arrow {
@@ -838,7 +846,6 @@
 }
 
 
-/* Favorito marcado, curtir/visualizações e lista vazia na página de ofertas */
 .page-offers-favorite-button.is-active {
     border-color: var(--primary);
     background: var(--primary);

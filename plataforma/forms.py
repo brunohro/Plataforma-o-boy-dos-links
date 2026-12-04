@@ -87,6 +87,7 @@ class CadastroEtapa2Form(forms.ModelForm):
         self.fields["telefone"].widget.attrs["placeholder"] = "Digite seu telefone"
         self.fields['sexo'].widget.attrs['class'] = 'form-select'
 
+
 class OfertaForm(forms.ModelForm):
     class Meta:
         model = Oferta
@@ -134,6 +135,7 @@ class OfertaForm(forms.ModelForm):
         self.fields['cupom'].empty_label = 'Nenhum cupom'
         self.fields['categoria'].empty_label = 'Selecione uma categoria'
 
+
 class CategoriaForm(forms.ModelForm):
     class Meta:
         model = Categoria
@@ -142,6 +144,7 @@ class CategoriaForm(forms.ModelForm):
             "nome": forms.TextInput(attrs={"class": "form-control", "placeholder": "Nome da categoria"}),
             "icone_imagem": forms.ClearableFileInput(attrs={"class": "form-control", "accept": "image/*"}),
         }
+
 
 class LojaParceiraForm(forms.ModelForm):
     class Meta:

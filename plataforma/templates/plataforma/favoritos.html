@@ -115,6 +115,31 @@
 
             </div>
 
+            <!-- Paginação de ofertas -->
+            {% if ofertas_favoritas.has_other_pages %}
+                <nav class="pagination" aria-label="Paginação de ofertas">
+
+                    {% if ofertas_favoritas.has_previous %}
+                        <a href="?ofertas_page={{ ofertas_favoritas.previous_page_number }}&produtos_page={{ produtos_paginacao.number }}&cupons_page={{ cupons_favoritos.number }}"
+                        class="pagination__link">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                    {% endif %}
+
+                    <span class="pagination__info">
+                        Página {{ ofertas_favoritas.number }} de {{ ofertas_favoritas.paginator.num_pages }}
+                    </span>
+
+                    {% if ofertas_favoritas.has_next %}
+                        <a href="?ofertas_page={{ ofertas_favoritas.next_page_number }}&produtos_page={{ produtos_paginacao.number }}&cupons_page={{ cupons_favoritos.number }}"
+                        class="pagination__link">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+                    {% endif %}
+
+                </nav>
+            {% endif %}
+
         {% else %}
             <div class="favorites-empty">
                 <span class="favorites-empty__icon">
@@ -214,6 +239,31 @@
                 {% endfor %}
 
             </div>
+            
+            <!-- Paginação de produtos -->
+            {% if produtos_paginacao.has_other_pages %}
+                <nav class="pagination" aria-label="Paginação de produtos">
+
+                    {% if produtos_paginacao.has_previous %}
+                        <a href="?ofertas_page={{ ofertas_favoritas.number }}&produtos_page={{ produtos_paginacao.previous_page_number }}&cupons_page={{ cupons_favoritos.number }}"
+                        class="pagination__link">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                    {% endif %}
+
+                    <span class="pagination__info">
+                        Página {{ produtos_paginacao.number }} de {{ produtos_paginacao.paginator.num_pages }}
+                    </span>
+
+                    {% if produtos_paginacao.has_next %}
+                        <a href="?ofertas_page={{ ofertas_favoritas.number }}&produtos_page={{ produtos_paginacao.next_page_number }}&cupons_page={{ cupons_favoritos.number }}"
+                        class="pagination__link">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+                    {% endif %}
+
+                </nav>
+            {% endif %}
         {% else %}
             <div class="favorites-empty">
                 <span class="favorites-empty__icon">
@@ -242,6 +292,31 @@
                     {% include "plataforma/components/cupom_item.html" %}
                 {% endfor %}
             </div>
+
+            <!-- Paginação de cupons -->
+            {% if cupons_favoritos.has_other_pages %}
+                <nav class="pagination" aria-label="Paginação de cupons">
+
+                    {% if cupons_favoritos.has_previous %}
+                        <a href="?ofertas_page={{ ofertas_favoritas.number }}&produtos_page={{ produtos_paginacao.number }}&cupons_page={{ cupons_favoritos.previous_page_number }}"
+                        class="pagination__link">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                    {% endif %}
+
+                    <span class="pagination__info">
+                        Página {{ cupons_favoritos.number }} de {{ cupons_favoritos.paginator.num_pages }}
+                    </span>
+
+                    {% if cupons_favoritos.has_next %}
+                        <a href="?ofertas_page={{ ofertas_favoritas.number }}&produtos_page={{ produtos_paginacao.number }}&cupons_page={{ cupons_favoritos.next_page_number }}"
+                        class="pagination__link">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+                    {% endif %}
+
+                </nav>
+            {% endif %}
         {% else %}
             <div class="favorites-empty">
                 <span class="favorites-empty__icon">

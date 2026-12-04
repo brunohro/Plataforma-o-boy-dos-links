@@ -299,7 +299,7 @@ def ofertas(request, tipo="todas"):
 def cupons(request):
     lista = cupons_ativos_qs().order_by("data_validade")
 
-    paginator = Paginator(lista, 8) 
+    paginator = Paginator(lista, 2) 
     pagina_atual = paginator.get_page(request.GET.get("page"))
 
     return render(request, "plataforma/cupons.html", {
@@ -317,33 +317,86 @@ def cupons(request):
 @conta_visita
 @login_required
 def favoritos(request):
-    ofertas_favoritas = (
+
+    # ==========================================
+    # 1. OFERTAS FAVORITAS
+    # ==========================================
+
+    ofertas_qs = (
         Oferta.objects
         .filter(favoritos__usuario=request.user)
         .select_related("loja")
         .order_by("-favoritos__criado_em")
     )
-    cupons_favoritos = (
+
+    ofertas_paginacao = Paginator(ofertas_qs, 4)
+    ofertas_favoritas = ofertas_paginacao.get_page(
+        request.GET.get("ofertas_page")
+    )
+
+    # ==========================================
+    # 2. CUPONS FAVORITOS
+    # ==========================================
+
+    cupons_qs = (
         Cupom.objects
         .filter(favoritoscupons__usuario=request.user)
         .select_related("loja")
         .order_by("-favoritoscupons__criado_em")
     )
 
-    produtos_curtidos = list(
+    cupons_paginacao = Paginator(cupons_qs, 4)
+    cupons_favoritos = cupons_paginacao.get_page(
+        request.GET.get("cupons_page")
+    )
+
+    # ==========================================
+    # 3. PRODUTOS CURTIDOS
+    # ==========================================
+
+    produtos_qs = (
         Produto.objects
         .filter(curtidas__usuario=request.user)
         .order_by("-curtidas__criado_em")
     )
-    ofertas_por_produto = {}
-    for oferta in ofertas_ativas_qs().filter(produto__in=produtos_curtidos).order_by("preco_atual"):
-        ofertas_por_produto.setdefault(oferta.produto_id, []).append(oferta)
-    for produto in produtos_curtidos:
-        produto.ofertas_ativas = ofertas_por_produto.get(produto.id, [])
 
-        imagem = next((o.image_url for o in produto.ofertas_ativas if o.image_url), None)
+    produtos_paginacao = Paginator(produtos_qs, 4)
+    produtos_page = produtos_paginacao.get_page(
+        request.GET.get("produtos_page")
+    )
+
+    # Trabalhamos somente com os produtos da página atual.
+    produtos_curtidos = list(produtos_page.object_list)
+
+    # ==========================================
+    # 4. OFERTAS ATIVAS DE CADA PRODUTO
+    # ==========================================
+
+    ofertas_por_produto = {}
+
+    for oferta in (
+        ofertas_ativas_qs()
+        .filter(produto__in=produtos_curtidos)
+        .order_by("preco_atual")
+    ):
+        ofertas_por_produto.setdefault(
+            oferta.produto_id, []
+        ).append(oferta)
+
+    for produto in produtos_curtidos:
+
+        produto.ofertas_ativas = ofertas_por_produto.get(
+            produto.id, []
+        )
+
+        imagem = next(
+            (o.image_url for o in produto.ofertas_ativas if o.image_url),
+            None
+        )
+
         if not imagem and produto.imagem:
             imagem = produto.imagem
+
         if not imagem:
             outra = (
                 produto.ofertas
@@ -351,13 +404,26 @@ def favoritos(request):
                 .exclude(image_url__isnull=True)
                 .first()
             )
+
             imagem = outra.image_url if outra else None
+
         produto.imagem_exibida = imagem
+
+    # ==========================================
+    # 5. RETORNO
+    # ==========================================
 
     return render(request, "plataforma/favoritos.html", {
         "produtos_curtidos": produtos_curtidos,
+        "produtos_paginacao": produtos_page,
+
         "ofertas_favoritas": ofertas_favoritas,
         "cupons_favoritos": cupons_favoritos,
+
+        "total_ofertas_favoritas": ofertas_paginacao.count,
+        "total_produtos_curtidos": produtos_paginacao.count,
+        "total_cupons_favoritos": cupons_paginacao.count,
+
         **interacoes(request.user),
     })
 

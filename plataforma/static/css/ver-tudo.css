@@ -401,8 +401,8 @@
     align-items: center;
     justify-content: center;
 
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     padding: 0;
 
     border: 1px solid var(--border);
@@ -411,7 +411,7 @@
     background: var(--card);
     color: var(--text-primary);
 
-    font-size: 25px;
+    font-size: 19px;
     line-height: 1;
     cursor: pointer;
 

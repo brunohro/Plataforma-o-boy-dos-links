@@ -135,6 +135,30 @@ class OfertaForm(forms.ModelForm):
         self.fields['cupom'].empty_label = 'Nenhum cupom'
         self.fields['categoria'].empty_label = 'Selecione uma categoria'
 
+    def clean_nome_produto(self):
+        nome = self.cleaned_data.get('nome_produto')
+
+        if len(nome.strip()) < 3:
+            raise forms.ValidationError(
+                'O nome do produto deve possuir pelo menos 3 caracteres!'
+            )
+
+        if not any(letra.isalpha() for letra in nome):
+            raise forms.ValidationError(
+                'O nome do produto deve conter letras!'
+            )
+
+        return nome
+
+    def clean_preco_atual(self):
+        preco = self.cleaned_data.get('preco_atual')
+
+        if  preco <= 0:
+            raise forms.ValidationError(
+                'O preço atual deve ser maior que zero!'
+            )
+
+        return preco
 
 class CategoriaForm(forms.ModelForm):
     class Meta:

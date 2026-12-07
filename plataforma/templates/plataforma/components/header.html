@@ -216,31 +216,45 @@
             </div>
 
 
-        <div class="categories-links">
-            <a href="{% url 'ofertas' %}">
-                Todas as Ofertas
-            </a>
-            <a href="{% if request.path == '/' %}#ofertasRelampago{% else %}{% url 'index' %}#ofertasRelampago{% endif %}">
-                Ofertas Relâmpago
-            </a>
-            <a href="{% if request.path == '/' %}#AdicionadosRecentemente{% else %}{% url 'index' %}#AdicionadosRecentemente{% endif %}">
-                Adicionados Recentemente
-            </a>
 
-            <a href="{% if request.path == '/' %}#MaisAcessados{% else %}{% url 'index' %}#MaisAcessados{% endif %}">
-                Mais Acessados
-            </a>
-            <a href="{% if request.path == '/' %}#ofertasDestaque{% else %}{% url 'index' %}#ofertasDestaque{% endif %}">
-                Ofertas Destaque
-            </a>
+<div class="categories-carousel">
+    <div class="categories-links">
 
-            <a href="{% if request.path == '/' %}#lojas{% else %}{% url 'index' %}#lojas{% endif %}">
-                Lojas Parceiras
-            </a>
+        <a href="{% url 'ofertas' %}">
+            Todas as Ofertas
+        </a>
 
-            <a href="#">Nosso time</a>
-            <a href="{% url 'suporte' %}">Área de Suporte</a>
-        </div>
+        <a href="{% if request.path == '/' %}#ofertasRelampago{% else %}{% url 'index' %}#ofertasRelampago{% endif %}">
+            Ofertas Relâmpago
+        </a>
+
+        <a href="{% if request.path == '/' %}#AdicionadosRecentemente{% else %}{% url 'index' %}#AdicionadosRecentemente{% endif %}">
+            Adicionados Recentemente
+        </a>
+
+        <a href="{% if request.path == '/' %}#MaisAcessados{% else %}{% url 'index' %}#MaisAcessados{% endif %}">
+            Mais Acessados
+        </a>
+
+        <a href="{% if request.path == '/' %}#ofertasDestaque{% else %}{% url 'index' %}#ofertasDestaque{% endif %}">
+            Ofertas Destaque
+        </a>
+
+        <a href="{% if request.path == '/' %}#lojas{% else %}{% url 'index' %}#lojas{% endif %}">
+            Lojas Parceiras
+        </a>
+
+        <a href="#">
+            Nosso time
+        </a>
+
+        <a href="{% url 'suporte' %}">
+            Área de Suporte
+        </a>
+
+    </div>
+</div>
+
 
         </div>
 

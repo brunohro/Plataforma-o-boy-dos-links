@@ -3,6 +3,63 @@
    PADRONIZAÇÃO DE FONTE — HEADER
 ========================================================= */
 
+
+.categories-carousel {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.categories-carousel::-webkit-scrollbar {
+    display: none;
+}
+
+.categories-links {
+    display: flex;
+    flex-wrap: nowrap;
+    width: max-content;
+}
+
+.categories-links a {
+    flex-shrink: 0;
+    white-space: nowrap;
+    text-decoration: none;
+
+    padding: 10px 18px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background: var(--surface);
+    color: var(--text-secondary);
+
+    font-size: 14px;
+    font-weight: 500;
+
+    transition: all 0.2s ease;
+}
+
+.categories-links a:hover {
+    background: var(--card-hover);
+    color: var(--text-primary);
+    border-color: var(--primary);
+}
+
+/* Celulares */
+@media (max-width: 768px) {
+    .categories-links {
+        gap: 8px;
+    }
+
+    .categories-links a {
+        padding: 9px 14px;
+        font-size: 13px;
+    }
+}
+
+
 .site-header {
     font-family: 'Inter', sans-serif;
     font-size: 14px;

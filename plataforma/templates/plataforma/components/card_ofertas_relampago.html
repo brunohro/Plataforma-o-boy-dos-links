@@ -101,7 +101,7 @@
             </div>
         {% endif %}
 
-        <div class="flash-card__engagement">
+        <div class="flash-card__engagement"> 
 
             <form method="post" action="{% url 'votar_oferta' oferta.pk %}">
                 {% csrf_token %}

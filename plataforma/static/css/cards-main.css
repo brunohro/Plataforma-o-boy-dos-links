@@ -261,66 +261,51 @@
    OFERTAS RELÂMPAGO
 ======================================== */
 
-.flash-promotions {
-    width: 100%;
-    padding: 16px 0 36px;
-}
 
 .flash-container {
+    position: relative;
+    isolation: isolate;
     width: calc(100% - 48px);
     max-width: 1216px;
     margin: auto;
     padding: 20px;
+
     background: var(--background-secundary);
     border-radius: 16px;
 }
 
 .flash-container.flash-border {
-    position: relative;
-    isolation: isolate;
     border: 1px solid transparent;
-
-    background:
-        linear-gradient(
-            var(--background-secundary),
-            var(--background-secundary)
-        ) padding-box,
-        linear-gradient(
-            120deg,
-            var(--primary-dark),
-            var(--primary),
-            #FF8A65,
-            var(--primary),
-            var(--primary-dark)
-        ) border-box;
-
-    background-size: 100% 100%, 300% 300%;
-
-    animation: flash-border-glow 6s ease infinite;
-
-    box-shadow:
-        0 0 12px rgba(240, 75, 47, 0.06);
 }
 
-@keyframes flash-border-glow {
-    0% {
-        background-position: 0 0, 0% 50%;
-        box-shadow:
-            0 0 12px rgba(240, 75, 47, 0.06);
-    }
+.flash-container.flash-border::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1.5px;
 
-    50% {
-        background-position: 0 0, 100% 50%;
-        box-shadow:
-            0 0 22px rgba(240, 75, 47, 0.15);
-    }
+    background: conic-gradient(
+        from var(--border-angle, 0deg),
+        transparent 0%,
+        transparent 65%,
+        var(--primary-dark) 75%,
+        var(--primary) 85%,
+        #FF9A70 90%,
+        transparent 100%
+    );
 
-    100% {
-        background-position: 0 0, 0% 50%;
-        box-shadow:
-            0 0 12px rgba(240, 75, 47, 0.06);
-    }
+    -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+
+    pointer-events: none;
 }
+
 
 /* Respeita usuários que preferem menos animações */
 @media (prefers-reduced-motion: reduce) {

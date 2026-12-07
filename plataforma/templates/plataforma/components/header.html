@@ -55,13 +55,15 @@
 
 
         <!-- BUSCA DESKTOP -->
-        <form class="search-form desktop-search" action="/categoria/eletronicos">
+        <form class="search-form desktop-search" action="{% url 'ofertas' %}" method="GET">
 
             <span class="search-icon">⌕</span>
 
             <input
                 type="text"
                 name="q"
+                value="{{ request.GET.q|default:'' }}"
+                required
                 placeholder="Busque por produtos, marcas e ofertas..."
             >
 
@@ -86,6 +88,7 @@
 
             
             <!-- CONTA -->
+             
         <div class="account-dropdown">
 
             <button class="account-button">
@@ -105,6 +108,13 @@
             {% if user.is_authenticated %}
 
                 <strong>Olá, {{ user.username }}!</strong>
+
+                {% if user.is_authenticated and not user.cadastro_completo %}
+                    <a id="alerta" href="{% url 'cadastro_etapa2' %}" class="alerta-externo-ofertas">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>Quase lá! 1/2 para ofertas personalizadas</span> 
+                    </a>
+                {% endif %}
 
                 <div class="menu-divider"></div>
 
@@ -166,13 +176,15 @@
     <!-- BUSCA MOBILE -->
     <div class="mobile-search container">
 
-        <form action="/categoria/eletronicos">
+        <form action="{% url 'index' %}" method="GET" class="search-form mobile-search-form">
 
             <span class="search-icon">⌕</span>
 
             <input
                 type="text"
                 name="q"
+                value="{{ request.GET.q|default:'' }}"
+                required
                 placeholder="Buscar ofertas..."
             >
 
@@ -205,16 +217,20 @@
 
 
         <div class="categories-links">
+            <a href="{% url 'ofertas' %}">
+                Todas as Ofertas
+            </a>
             <a href="{% if request.path == '/' %}#ofertasRelampago{% else %}{% url 'index' %}#ofertasRelampago{% endif %}">
                 Ofertas Relâmpago
             </a>
-
             <a href="{% if request.path == '/' %}#AdicionadosRecentemente{% else %}{% url 'index' %}#AdicionadosRecentemente{% endif %}">
                 Adicionados Recentemente
             </a>
 
             <a href="{% if request.path == '/' %}#MaisAcessados{% else %}{% url 'index' %}#MaisAcessados{% endif %}">
                 Mais Acessados
+            <a href="{% if request.path == '/' %}#ofertasDestaque{% else %}{% url 'index' %}#ofertasDestaque{% endif %}">
+                Ofertas Destaque
             </a>
 
             <a href="{% if request.path == '/' %}#lojas{% else %}{% url 'index' %}#lojas{% endif %}">
@@ -239,6 +255,9 @@
         </div>
 
         <ul class="mobile-menu-list">
+            <li>
+                <a href="{% url 'ofertas' %}">Todas as Ofertas</a>
+            </li>
             {% for categoria in categorias_header %}
             <li>
                 <a href="/categoria/{{categoria.slug}}">{{categoria.nome}}</a>

@@ -192,16 +192,6 @@
     background: var(--primary-hover);
 }
 
-.cupons-clear {
-    color: var(--text-secondary);
-    font-size: 12px;
-    text-decoration: none;
-}
-
-.cupons-clear:hover {
-    color: var(--primary);
-}
-
 /* Tabela */
 
 .cupons-table-wrapper {

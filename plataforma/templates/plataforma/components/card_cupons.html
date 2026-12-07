@@ -22,7 +22,7 @@
         <!-- Lista de cupons -->
         <div class="featured-coupons__grid">
 
-            {% for cupom in cupons %}
+            {% for cupom in cupons|slice:":4" %}
                 {% include "plataforma/components/cupom_item.html" %}
 
             {% empty %}

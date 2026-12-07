@@ -9,7 +9,7 @@
                <h2>Adicionados Recentemente</h2>
             </div>
 
-            <a href="{% url 'ofertas'%}" class="featured-coupons__view-all">
+            <a href="{% url 'ofertas' %}?ordem=recentes" class="featured-coupons__view-all">
                 Ver tudo
                 <i class="fa-solid fa-arrow-right"></i>
             </a>
@@ -66,7 +66,7 @@
                             </span>
 
                             <span class="product-timer">
-                                {{ oferta.data_fim|date:"d/m/Y" }}
+                                {{ oferta.data_fim|date:"d/m/Y H:i" }}
                             </span>
                         </div>
 
@@ -108,7 +108,7 @@
                                     aria-label="Curtir oferta"
                                 >
                                     <i class="fa-solid fa-thumbs-up"></i>
-                                    {{ oferta.votos_registros.count }}
+                                    {{ oferta.total_curtidas }}
                                 </button>
                             </form>
 

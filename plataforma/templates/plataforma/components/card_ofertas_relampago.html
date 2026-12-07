@@ -20,7 +20,7 @@
         <div class="flash-grid">
 
 
-{% for oferta in ofertas_relampago %}
+{% for oferta in ofertas_relampago|slice:":4" %}
 
 <article class="flash-card" id="oferta-{{ oferta.pk }}">
 
@@ -69,7 +69,7 @@
             </span>
 
             <span class="product-timer">
-                {{ oferta.data_fim|date:"d/m/Y" }}
+                {{ oferta.data_fim|date:"d/m/Y H:i" }}
             </span>
         </div>
 
@@ -111,7 +111,7 @@
                     aria-label="Curtir oferta"
                 >
                     <i class="fa-solid fa-thumbs-up"></i>
-                    {{ oferta.votos_registros.count }}
+                    {{ oferta.total_curtidas }}
                 </button>
             </form>
 

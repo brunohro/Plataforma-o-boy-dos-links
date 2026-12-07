@@ -510,7 +510,7 @@
     top: 100%;
     right: 0;
 
-    width: 210px;
+    width: 325px;
     padding: 15px;
 
     background: var(--background);
@@ -575,6 +575,14 @@
 .account-menu a:hover {
     background: #252525;
     color: var(--primary);
+<<<<<<< HEAD
+=======
+}
+
+#alerta:hover {
+    background: #252525;
+    color: var(--success-hover);
+>>>>>>> f6d6d891c6beaafd2666a6ce1f027996c1b3363a
 }
 
 .menu-divider {

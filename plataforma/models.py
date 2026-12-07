@@ -2,13 +2,15 @@ from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.signals import pre_delete
+from django.dispatch import receiver
 from django.utils import timezone
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 
 class UsuarioReal(AbstractUser):
-    apelido = models.CharField(max_length=150)
+    nome_completo = models.CharField(max_length=150, blank=True)
     email = models.EmailField(unique=True)
     telefone = models.CharField(max_length=20, blank=True)
     data_nascimento = models.DateField(null=True, blank=True)
@@ -16,9 +18,10 @@ class UsuarioReal(AbstractUser):
     is_staff = models.BooleanField(default=False)
     data_cadastro = models.DateTimeField(auto_now_add=True)
     sexo = models.CharField(max_length=10, choices=[("M", "Masculino"), ("F", "Feminino"), ("O", "Outro")], blank=True)
+    cadastro_completo = models.BooleanField(default=False)
 
     def __str__(self):
-        return self.apelido or self.username
+        return self.nome_completo or self.username
 
 
 class Categoria(models.Model):
@@ -86,19 +89,19 @@ class Cupom(models.Model):
     def quantidade_usos(self):
         return ClickCupom.objects.filter(cupom=self).count()
 
+    @property
+    def esta_disponivel(self):
+        """True se o cupom está ativo e ainda dentro da validade."""
+        return self.ativo and self.data_validade >= timezone.now()
+
 
 class DescontoCalculadoMixin(models.Model):
     preco_atual = models.DecimalField(max_digits=10, decimal_places=2)
     preco_anterior = models.DecimalField(max_digits=10, decimal_places=2)
 
-    duracao_horas = models.PositiveIntegerField(
-        "Duração (horas)",
-        default=24,
-        help_text="Por quantas horas a oferta fica no ar, a partir do cadastro.",
-    )
-
     data_inicio = models.DateTimeField(default=timezone.now, editable=False)
-    data_fim = models.DateTimeField(editable=False)
+    data_fim = models.DateTimeField("Data de validade")
+    ativo = models.BooleanField("Oferta ativa", default=True)
 
     class Meta:
         abstract = True
@@ -106,7 +109,6 @@ class DescontoCalculadoMixin(models.Model):
     def save(self, *args, **kwargs):
         if not self.data_inicio:
             self.data_inicio = timezone.now()
-        self.data_fim = self.data_inicio + timedelta(hours=self.duracao_horas)
         super().save(*args, **kwargs)
 
     @property
@@ -122,7 +124,8 @@ class DescontoCalculadoMixin(models.Model):
 
     @property
     def esta_ativa(self):
-        return self.data_inicio <= timezone.now() <= self.data_fim
+        """True se a oferta está ativa e dentro da validade."""
+        return self.ativo and self.data_inicio <= timezone.now() <= self.data_fim
 
     @property
     def tempo_restante(self):
@@ -130,11 +133,39 @@ class DescontoCalculadoMixin(models.Model):
 
     def clean(self):
         super().clean()
+        if self.data_fim and self.data_inicio and self.data_fim <= self.data_inicio:
+            raise ValidationError(
+                {"data_fim": "A data de validade deve ser depois do início da oferta."}
+            )
         if self.preco_anterior is not None and self.preco_atual is not None:
             if self.preco_atual > self.preco_anterior:
                 raise ValidationError(
                     {"preco_atual": "O preço atual não pode ser maior que o preço anterior."}
                 )
+
+
+class Produto(models.Model):
+
+    nome = models.CharField(max_length=100, unique=True)
+    imagem = models.ImageField(upload_to="ofertas/", blank=True, null=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Produto"
+        verbose_name_plural = "Produtos"
+        ordering = ["nome"]
+
+    def __str__(self):
+        return self.nome
+
+    @classmethod
+    def buscar_ou_criar(cls, nome):
+        """Acha o produto pelo nome (sem diferenciar maiúsculas) ou cria um novo."""
+        nome = " ".join((nome or "").split())
+        produto = cls.objects.filter(nome__iexact=nome).first()
+        if produto is None:
+            produto = cls.objects.create(nome=nome)
+        return produto
 
 
 class Oferta(DescontoCalculadoMixin):
@@ -157,6 +188,14 @@ class Oferta(DescontoCalculadoMixin):
         blank=True,
         related_name="ofertas",
     )
+    produto = models.ForeignKey(
+        Produto,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="ofertas",
+    )
     nome_produto = models.CharField(max_length=100)
     link_afiliado = models.URLField(max_length=500)
     image_url = models.ImageField(upload_to="ofertas/", blank=True, null=True)
@@ -166,6 +205,15 @@ class Oferta(DescontoCalculadoMixin):
     criado_em = models.DateTimeField(auto_now_add=True)
     def __str__(self):
         return self.nome_produto
+
+    def save(self, *args, **kwargs):
+        nome = " ".join((self.nome_produto or "").split())
+        if self.produto_id is None or self.produto.nome.lower() != nome.lower():
+            self.produto = Produto.buscar_ou_criar(nome)
+        super().save(*args, **kwargs)
+
+        if self.image_url and self.produto_id and not self.produto.imagem:
+            Produto.objects.filter(pk=self.produto_id).update(imagem=self.image_url.name)
 
     class Meta:
         verbose_name = "Oferta"
@@ -201,33 +249,41 @@ class Favorito(models.Model):
         return f"{self.usuario} - {self.oferta}"
 
 
+@receiver(pre_delete, sender=Oferta)
+def guardar_imagem_no_produto(sender, instance, **kwargs):
+    """Antes de deletar uma oferta, guarda a imagem dela no produto (se ele ainda não tiver uma),
+    para o produto curtido não ficar sem imagem quando a última oferta sumir."""
+    if instance.produto_id and instance.image_url and not instance.produto.imagem:
+        Produto.objects.filter(pk=instance.produto_id).update(imagem=instance.image_url.name)
 
-class Voto(models.Model):
+
+class Curtida(models.Model):
     usuario = models.ForeignKey(
         UsuarioReal,
         on_delete=models.CASCADE,
-        related_name="votos",
+        related_name="curtidas",
     )
-    oferta = models.ForeignKey(
-        Oferta,
+    produto = models.ForeignKey(
+        Produto,
         on_delete=models.CASCADE,
-        related_name="votos_registros",
+        related_name="curtidas",
     )
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Voto"
-        verbose_name_plural = "Votos"
+        verbose_name = "Curtida"
+        verbose_name_plural = "Curtidas"
         ordering = ["-criado_em"]
         constraints = [
             models.UniqueConstraint(
-                fields=["usuario", "oferta"],
-                name="unique_voto",
+                fields=["usuario", "produto"],
+                name="unique_curtida",
             ),
         ]
 
     def __str__(self):
-        return f"{self.usuario} - {self.oferta}"
+        return f"{self.usuario} - {self.produto}"
+
 
 class ClickOferta(models.Model):
     usuario = models.ForeignKey(

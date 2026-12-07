@@ -61,7 +61,7 @@
     <div class="footer-column">
       <h3 class="footer-title">Categorias</h3>
         <ul class="footer-list">
-        {% for categoria in categorias_header %}
+        {% for categoria in categorias_header|slice:":5" %}
               <a href="{% if request.path == '/ofertas/' %}?categoria={{ categoria.id }}{% else %}{% url 'ofertas' %}?categoria={{ categoria.id }}{% endif %}">
                   {{ categoria }}
               </a>
@@ -79,15 +79,15 @@
         </li>
 
         <li>
-          <a href="/como-funciona">Como funciona</a>
+          <a href="">Como funciona</a>
         </li>
 
         <li>
-          <a href="/lojas-parceiras">Lojas parceiras</a>
+          <a href="{% if request.path == '/' %}#lojas{% else %}{% url 'index' %}#lojas{% endif %}">Lojas parceiras</a>
         </li>
 
         <li>
-          <a href="/contato">Fale conosco</a>
+          <a href="">Fale conosco</a>
         </li>
       </ul>
     </div>

@@ -1,4 +1,3 @@
-
 {% extends 'plataforma/base.html' %}
 {% load static %}
 
@@ -37,7 +36,7 @@
             <div class="favorites-page__grid">
 
                 {% for oferta in ofertas_favoritas %}
-                    <article class="favorites-card">
+                    <article class="favorites-card" {% if not oferta.esta_ativa %}style="opacity: 0.6;"{% endif %}>
 
                         <div class="favorites-card__image">
                             {% if oferta.image_url %}
@@ -59,6 +58,8 @@
                         <div class="favorites-card__content">
                             <span class="favorites-card__store">
                                 {{ oferta.loja.nome }}
+                                &middot;
+                                {% if oferta.esta_ativa %}Disponível{% else %}Indisponível{% endif %}
                             </span>
 
                             <h2 class="favorites-card__title">
@@ -77,21 +78,67 @@
                                 </strong>
                             </div>
 
-                            <a
-                                href="{{ oferta.link_afiliado }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="favorites-card__button"
-                            >
-                                Ver oferta
-                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                            </a>
+                            {% if oferta.esta_ativa %}
+                                <a
+                                    href="{{ oferta.link_afiliado }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="favorites-card__button"
+                                >
+                                    Ver oferta
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                </a>
+                            {% else %}
+                                {# oferta expirada: botão visível, mas desativado #}
+                                <button
+                                    type="button"
+                                    class="favorites-card__button"
+                                    disabled
+                                    style="opacity: 0.5; cursor: not-allowed; pointer-events: none;"
+                                >
+                                    Ver oferta
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                </button>
+                            {% endif %}
+
+                            <form method="post" action="{% url 'favoritar_oferta' oferta.pk %}" style="width: 100%;">
+                                {% csrf_token %}
+                                <button type="submit" class="favorites-card__button">
+                                    <i class="fa-solid fa-heart-crack"></i>
+                                    Remover dos favoritos
+                                </button>
+                            </form>
                         </div>
 
                     </article>
                 {% endfor %}
 
             </div>
+
+            <!-- Paginação de ofertas -->
+            {% if ofertas_favoritas.has_other_pages %}
+                <nav class="pagination" aria-label="Paginação de ofertas">
+
+                    {% if ofertas_favoritas.has_previous %}
+                        <a href="?ofertas_page={{ ofertas_favoritas.previous_page_number }}&produtos_page={{ produtos_paginacao.number }}&cupons_page={{ cupons_favoritos.number }}"
+                        class="pagination__link">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                    {% endif %}
+
+                    <span class="pagination__info">
+                        Página {{ ofertas_favoritas.number }} de {{ ofertas_favoritas.paginator.num_pages }}
+                    </span>
+
+                    {% if ofertas_favoritas.has_next %}
+                        <a href="?ofertas_page={{ ofertas_favoritas.next_page_number }}&produtos_page={{ produtos_paginacao.number }}&cupons_page={{ cupons_favoritos.number }}"
+                        class="pagination__link">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+                    {% endif %}
+
+                </nav>
+            {% endif %}
 
         {% else %}
             <div class="favorites-empty">
@@ -114,6 +161,127 @@
         {% endif %}
 
         <h2 class="favorites-page__section-title">
+            <i class="fa-solid fa-thumbs-up"></i> Produtos curtidos
+            <small>({{ produtos_curtidos|length }})</small>
+        </h2>
+
+        {% if produtos_curtidos %}
+            <div class="favorites-page__grid">
+
+                {% for produto in produtos_curtidos %}
+                    {# um card por produto curtido, com o preço de cada loja parceira #}
+                    <article class="favorites-card">
+
+                        <div class="favorites-card__image">
+                            {% if produto.imagem_exibida %}
+                                <img
+                                    src="{{ produto.imagem_exibida.url }}"
+                                    alt="{{ produto.nome }}"
+                                    loading="lazy"
+                                >
+                            {% else %}
+                                <i class="fa-regular fa-image"></i>
+                            {% endif %}
+
+                            <span class="favorites-card__badge">
+                                <i class="fa-solid fa-thumbs-up"></i>
+                                Curtido
+                            </span>
+                        </div>
+
+                        <div class="favorites-card__content">
+                            <h2 class="favorites-card__title">
+                                {{ produto.nome }}
+                            </h2>
+
+                            {% for oferta in produto.ofertas_ativas %}
+                                <span class="favorites-card__store">
+                                    {{ oferta.loja.nome }} &middot; Disponível
+                                </span>
+
+                                <div class="favorites-card__prices">
+                                    {% if oferta.preco_anterior %}
+                                        <span class="favorites-card__old-price">
+                                            R$ {{ oferta.preco_anterior|floatformat:2 }}
+                                        </span>
+                                    {% endif %}
+
+                                    <strong class="favorites-card__price">
+                                        R$ {{ oferta.preco_atual|floatformat:2 }}
+                                    </strong>
+                                </div>
+
+                                <a
+                                    href="{{ oferta.link_afiliado }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="favorites-card__button"
+                                >
+                                    Ver oferta
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                </a>
+                            {% empty %}
+                                <p class="favorites-card__muted">
+                                    Sem oferta ativa agora. Seu interesse continua guardado aqui.
+                                </p>
+                            {% endfor %}
+
+                            <form method="post" action="{% url 'descurtir_produto' produto.pk %}" style="width: 100%;">
+                                {% csrf_token %}
+                                <button type="submit" class="favorites-card__button">
+                                    <i class="fa-solid fa-thumbs-down"></i>
+                                    Deixar de curtir
+                                </button>
+                            </form>
+                        </div>
+
+                    </article>
+                {% endfor %}
+
+            </div>
+            
+            <!-- Paginação de produtos -->
+            {% if produtos_paginacao.has_other_pages %}
+                <nav class="pagination" aria-label="Paginação de produtos">
+
+                    {% if produtos_paginacao.has_previous %}
+                        <a href="?ofertas_page={{ ofertas_favoritas.number }}&produtos_page={{ produtos_paginacao.previous_page_number }}&cupons_page={{ cupons_favoritos.number }}"
+                        class="pagination__link">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                    {% endif %}
+
+                    <span class="pagination__info">
+                        Página {{ produtos_paginacao.number }} de {{ produtos_paginacao.paginator.num_pages }}
+                    </span>
+
+                    {% if produtos_paginacao.has_next %}
+                        <a href="?ofertas_page={{ ofertas_favoritas.number }}&produtos_page={{ produtos_paginacao.next_page_number }}&cupons_page={{ cupons_favoritos.number }}"
+                        class="pagination__link">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+                    {% endif %}
+
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="favorites-empty">
+                <span class="favorites-empty__icon">
+                    <i class="fa-regular fa-thumbs-up"></i>
+                </span>
+
+                <h2>Nenhum produto curtido ainda</h2>
+
+                <p>Curta os produtos que você gostou. Eles ficam aqui mesmo depois que a oferta acabar.</p>
+
+                <a href="{% url 'ofertas' %}" class="favorites-empty__button">
+                    <i class="fa-solid fa-fire"></i>
+                    Explorar ofertas
+                </a>
+            </div>
+        {% endif %}
+
+        <h2 class="favorites-page__section-title">
             <i class="fa-solid fa-ticket"></i> Cupons favoritos
             <small>({{ cupons_favoritos|length }})</small>
         </h2>
@@ -124,6 +292,31 @@
                     {% include "plataforma/components/cupom_item.html" %}
                 {% endfor %}
             </div>
+
+            <!-- Paginação de cupons -->
+            {% if cupons_favoritos.has_other_pages %}
+                <nav class="pagination" aria-label="Paginação de cupons">
+
+                    {% if cupons_favoritos.has_previous %}
+                        <a href="?ofertas_page={{ ofertas_favoritas.number }}&produtos_page={{ produtos_paginacao.number }}&cupons_page={{ cupons_favoritos.previous_page_number }}"
+                        class="pagination__link">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                    {% endif %}
+
+                    <span class="pagination__info">
+                        Página {{ cupons_favoritos.number }} de {{ cupons_favoritos.paginator.num_pages }}
+                    </span>
+
+                    {% if cupons_favoritos.has_next %}
+                        <a href="?ofertas_page={{ ofertas_favoritas.number }}&produtos_page={{ produtos_paginacao.number }}&cupons_page={{ cupons_favoritos.next_page_number }}"
+                        class="pagination__link">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+                    {% endif %}
+
+                </nav>
+            {% endif %}
         {% else %}
             <div class="favorites-empty">
                 <span class="favorites-empty__icon">

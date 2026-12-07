@@ -14,7 +14,8 @@ from .models import (
     LojaParceira,
     Oferta,
     UsuarioReal,
-    Voto,
+    Produto,
+    Curtida,
     FavoritoCupom,
     ClickCupom,
 )
@@ -28,7 +29,7 @@ from django.contrib.auth.admin import UserAdmin
 @admin.register(UsuarioReal)
 class UsuarioAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
-        ("Dados extras", {"fields": ("apelido", "telefone", "data_nascimento", "sexo")}),
+        ("Dados extras", {"fields": ("nome_completo", "telefone", "data_nascimento", "sexo")}),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
         ("Dados extras", {"fields": ("email", "telefone", "data_nascimento")}),
@@ -65,7 +66,7 @@ class CategoriaAdmin(admin.ModelAdmin):
         return super().get_queryset(request).annotate(
             _ativas=Count(
                 "ofertas",
-                filter=Q(ofertas__data_inicio__lte=agora, ofertas__data_fim__gte=agora),
+                filter=Q(ofertas__ativo=True, ofertas__data_inicio__lte=agora, ofertas__data_fim__gte=agora),
             )
         )
 
@@ -113,15 +114,17 @@ class OfertaAdmin(DescontoAdminMixin, admin.ModelAdmin):
         "desconto_exibido",
         "data_inicio",
         "data_fim",
+        "ativo",
         "ativa",
         "is_destaque",
         "is_relampago",
         "criado_em",
-        "total_votos",
+        "total_curtidas",
         "total_favoritos",
         "total_clicks",
     )
     list_filter = (
+        "ativo",
         "loja",
         "categoria",
         "is_destaque",
@@ -138,15 +141,15 @@ class OfertaAdmin(DescontoAdminMixin, admin.ModelAdmin):
     )
     readonly_fields = (
         "desconto_exibido",
+        "produto",
         "data_inicio",
-        "data_fim",
         "criado_em",
     )
     ordering = ("-criado_em",)
 
-    @admin.display(description="Votos")
-    def total_votos(self, obj):
-        return obj.votos_registros.count()
+    @admin.display(description="Curtidas do produto")
+    def total_curtidas(self, obj):
+        return obj.produto.curtidas.count() if obj.produto else 0
 
     @admin.display(description="Favoritos")
     def total_favoritos(self, obj):
@@ -160,15 +163,39 @@ class OfertaAdmin(DescontoAdminMixin, admin.ModelAdmin):
 class FavoritoAdmin(admin.ModelAdmin):
     list_display = ("usuario", "oferta", "criado_em")
     list_filter = ("criado_em",)
-    search_fields = ("usuario__apelido", "usuario__email", "oferta__nome_produto")
+    search_fields = ("usuario__nome_completo", "usuario__email", "oferta__nome_produto")
     readonly_fields = ("criado_em",)
 
 
-@admin.register(Voto)
-class VotoAdmin(admin.ModelAdmin):
-    list_display = ("usuario", "oferta", "criado_em")
+class CurtidaInline(admin.TabularInline):
+    """Mostra, dentro do produto, os usuários que curtiram."""
+    model = Curtida
+    extra = 0
+    raw_id_fields = ("usuario",)
+    readonly_fields = ("criado_em",)
+
+
+@admin.register(Produto)
+class ProdutoAdmin(admin.ModelAdmin):
+    list_display = ("nome", "total_ofertas", "total_curtidas", "criado_em")
+    search_fields = ("nome",)
+    readonly_fields = ("criado_em",)
+    inlines = [CurtidaInline]
+
+    @admin.display(description="Ofertas")
+    def total_ofertas(self, obj):
+        return obj.ofertas.count()
+
+    @admin.display(description="Curtidas")
+    def total_curtidas(self, obj):
+        return obj.curtidas.count()
+
+
+@admin.register(Curtida)
+class CurtidaAdmin(admin.ModelAdmin):
+    list_display = ("usuario", "produto", "criado_em")
     list_filter = ("criado_em",)
-    search_fields = ("usuario__username", "usuario__email", "oferta__nome_produto")
+    search_fields = ("usuario__username", "usuario__email", "produto__nome")
     readonly_fields = ("criado_em",)
 
 

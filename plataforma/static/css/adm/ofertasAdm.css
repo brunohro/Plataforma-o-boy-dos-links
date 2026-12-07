@@ -192,16 +192,6 @@
     background: var(--primary-hover);
 }
 
-.ofertas-clear {
-    color: var(--text-secondary);
-    font-size: 12px;
-    text-decoration: none;
-}
-
-.ofertas-clear:hover {
-    color: var(--primary);
-}
-
 /* Tabela */
 
 .ofertas-table-wrapper {

@@ -7,36 +7,38 @@
 
     <header class="page-offers-header">
         <div class="page-offers-header-container">
-
+            
             <div class="page-offers-heading">
                 <h1>Ofertas</h1>
                 <p>Aproveite esses preços agora mesmo!</p>
                 <span>Novas ofertas todos os dias.</span>
             </div>
 
-            <nav class="page-offers-nav" aria-label="Categorias de ofertas">
+            <div class="page-offers-carousel-wrapper">
+                <button type="button" class="carousel-arrow prev" id="cat-prev" onclick="scrollOfferCategories(-1)" aria-label="Anterior">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
 
-                <a href="{% url 'ofertas' %}"
-                   class="page-offers-nav-item {% if tipo_pagina == 'todas' and not categoria_atual %}active{% endif %}">
-                    <i class="fa-solid fa-tags"></i>
-                    <span>Todas as ofertas</span>
-                </a>
+                <nav class="page-offers-nav" id="categoriesOffer" aria-label="Categorias de ofertas">
 
-                <a href="{% url 'ofertas_relampago' %}"
-                   class="page-offers-nav-item {% if tipo_pagina == 'relampago' %}active{% endif %}">
-                    <i class="fa-solid fa-bolt"></i>
-                    <span>Relâmpago</span>
-                </a>
+                    {% for categoria in categorias %}
+                    <a href="?categoria={{ categoria.id }}"
+                    class="page-offers-nav-item {% if categoria_atual == categoria.id|stringformat:'s' %}active{% endif %}">
+                        {% if categoria.icone_imagem %}
+                            <img src="{{ categoria.icone_imagem.url }}" alt="{{ categoria.nome }}">
+                        {% else %}
+                            <i class="fa-solid fa-tag"></i>
+                        {% endif %}
+                        <span>{{ categoria.nome }}</span>
+                    </a>
+                    {% endfor %}
 
-                {% for categoria in categorias %}
-                <a href="?categoria={{ categoria.id }}"
-                   class="page-offers-nav-item {% if categoria_atual == categoria.id|stringformat:'s' %}active{% endif %}">
-                    <i class="fa-solid fa-tag"></i>
-                    <span>{{ categoria.nome }}</span>
-                </a>
-                {% endfor %}
+                </nav>
 
-            </nav>
+                <button type="button" class="carousel-arrow next" id="cat-next" onclick="scrollOfferCategories(1)" aria-label="Próximo">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
 
         </div>
     </header>
@@ -53,12 +55,20 @@
             <section class="page-offers-filter-section">
                 <h3>Tipo de promoção</h3>
 
-                <a href="{% url 'ofertas' %}" class="page-offers-filter-link">
+                <a href="{% url 'ofertas' %}" class="page-offers-filter-link {% if tipo_pagina == 'todas' and not categoria_atual %}active{% endif %}">
                     Todas as ofertas
                 </a>
 
-                <a href="{% url 'ofertas_relampago' %}" class="page-offers-filter-link">
+                <a href="{% url 'ofertas_relampago' %}" class="page-offers-filter-link {% if tipo_pagina == 'relampago' %}active{% endif %}">
                     Oferta relâmpago
+                </a>
+
+                <a href="{% url 'ofertas_destaque' %}" class="page-offers-filter-link {% if tipo_pagina == 'destaque' %}active{% endif %}">
+                    Ofertas em destaque
+                </a>
+
+                <a href="{% url 'ofertas_recomendados' %}" class="page-offers-filter-link {% if tipo_pagina == 'recomendados' %}active{% endif %}">
+                    Recomendados
                 </a>
             </section>
 
@@ -67,7 +77,7 @@
 
                 {% for categoria in categorias %}
                     <a href="?categoria={{ categoria.id }}"
-                       class="page-offers-filter-link">
+                       class="page-offers-filter-link {% if categoria_atual == categoria.id|stringformat:'s' %}active{% endif %}">
                         {{ categoria.nome }}
                     </a>
                 {% endfor %}
@@ -79,24 +89,38 @@
 
             <div class="page-offers-toolbar">
                 <div>
-                    <h2>Ofertas para você</h2>
-                    <p>Produtos selecionados com ótimos preços.</p>
+                    {% if tipo_pagina == 'recomendados' %}
+                        <h2>Recomendados para você</h2>
+                        <p>Baseado nas ofertas que você clicou, curtiu e favoritou.</p>
+                    {% elif tipo_pagina == 'destaque' %}
+                        <h2>Ofertas em destaque</h2>
+                        <p>As ofertas que separamos como destaque.</p>
+                    {% else %}
+                        <h2>Ofertas para você</h2>
+                        <p>Produtos selecionados com ótimos preços.</p>
+                    {% endif %}
                 </div>
 
-                <label class="page-offers-sort">
-                    <span>Ordenar:</span>
-                    <select name="ordenacao">
-                        <option value="recentes">Mais recentes</option>
-                        <option value="mais-acessados">Mais acessados</option>
-                    </select>
-                </label>
+                <form method="get">
+                    {% if categoria_atual %}<input type="hidden" name="categoria" value="{{ categoria_atual }}">{% endif %}
+                    {% if termo %}<input type="hidden" name="q" value="{{ termo }}">{% endif %}
+
+                    <label class="page-offers-sort">
+                        <span>Ordenar:</span>
+                        <select name="ordem" onchange="this.form.submit()">
+                            <option value="recentes" {% if ordem_atual == 'recentes' %}selected{% endif %}>Mais recentes</option>
+                            <option value="mais-acessados" {% if ordem_atual == 'mais-acessados' %}selected{% endif %}>Mais acessados</option>
+                            <option value="mais-curtidos" {% if ordem_atual == 'mais-curtidos' %}selected{% endif %}>Mais curtidos</option>
+                        </select>
+                    </label>
+                </form>
             </div>
 
             <div class="page-offers-grid">
 
                 {% for oferta in ofertas %}
 
-                    <article class="page-offers-card">
+                    <article class="page-offers-card" id="oferta-{{ oferta.pk }}">
 
                         <div class="page-offers-product-image">
 
@@ -104,12 +128,20 @@
                                 -{{ oferta.desconto|floatformat:0 }}%
                             </span>
 
-                            <button
-                                type="button"
-                                class="page-offers-favorite-button"
-                                aria-label="Adicionar aos favoritos">
-                                ♡
-                            </button>
+                            <form method="post" action="{% url 'favoritar_oferta' oferta.pk %}">
+                                {% csrf_token %}
+                                <button
+                                    type="submit"
+                                    class="page-offers-favorite-button {% if oferta.id in favoritos_ids %}is-active{% endif %}"
+                                    aria-label="Favoritar oferta"
+                                >
+                                    {% if oferta.id in favoritos_ids %}
+                                        <i class="fa-solid fa-heart"></i>
+                                    {% else %}
+                                        <i class="fa-regular fa-heart"></i>
+                                    {% endif %}
+                                </button>
+                            </form>
 
                             {% if oferta.image_url %}
                                 <img
@@ -132,7 +164,7 @@
                                 </span>
 
                                 <span class="page-offers-product-timer">
-                                    Até {{ oferta.data_fim|date:"d/m/Y" }}
+                                    Até {{ oferta.data_fim|date:"d/m/Y H:i" }}
                                 </span>
 
                             </div>
@@ -163,8 +195,29 @@
                                 </div>
                             {% endif %}
 
+                            <div class="flash-card__engagement">
+
+                                <form method="post" action="{% url 'votar_oferta' oferta.pk %}">
+                                    {% csrf_token %}
+                                    <button
+                                        type="submit"
+                                        class="vote-button {% if oferta.id in votos_ids %}is-active{% endif %}"
+                                        aria-label="Curtir oferta"
+                                    >
+                                        <i class="fa-solid fa-thumbs-up"></i>
+                                        {{ oferta.total_curtidas }}
+                                    </button>
+                                </form>
+
+                                <span class="click-count">
+                                    <i class="fa-solid fa-eye"></i>
+                                    {{ oferta.total_clicks }}
+                                </span>
+
+                            </div>
+
                             <a
-                                href="{{ oferta.link_afiliado }}"
+                                href="{% url 'ir_para_oferta' oferta.pk %}"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 class="page-offers-button">
@@ -175,9 +228,38 @@
 
                     </article>
 
+                {% empty %}
+                    <p class="page-offers-empty">Nenhuma oferta encontrada por enquanto.</p>
                 {% endfor %}
 
             </div>
+            
+            <!-- Paginação -->
+            {% if ofertas.has_other_pages %}
+            <nav class="pagination" aria-label="Paginação">
+
+                {% if ofertas.has_previous %}
+                    <a href="?page={{ ofertas.previous_page_number }}{% if categoria_atual %}&categoria={{ categoria_atual }}{% endif %}{% if ordem_atual %}&ordem={{ ordem_atual }}{% endif %}{% if termo %}&q={{ termo|urlencode }}{% endif %}" 
+                    class="pagination__link" 
+                    aria-label="Página anterior">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </a>
+                {% endif %}
+
+                <span class="pagination__info">
+                    Página {{ ofertas.number }} de {{ ofertas.paginator.num_pages }}
+                </span>
+
+                {% if ofertas.has_next %}
+                    <a href="?page={{ ofertas.next_page_number }}{% if categoria_atual %}&categoria={{ categoria_atual }}{% endif %}{% if ordem_atual %}&ordem={{ ordem_atual }}{% endif %}{% if termo %}&q={{ termo|urlencode }}{% endif %}" 
+                    class="pagination__link" 
+                    aria-label="Próxima página">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+                {% endif %}
+
+            </nav>
+            {% endif %}
 
         </main>
 

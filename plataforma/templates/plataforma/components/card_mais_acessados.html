@@ -9,7 +9,7 @@
                <h2>Mais Acessados</h2>
             </div>
 
-            <a href="{% url 'ofertas'%}" class="featured-coupons__view-all">
+            <a href="{% url 'ofertas' %}?ordem=mais-acessados" class="featured-coupons__view-all">
                 Ver tudo
                 <i class="fa-solid fa-arrow-right"></i>
             </a>
@@ -18,7 +18,7 @@
 
         <div class="flash-grid">
 
-            {% for oferta in mais_acessadas %}
+            {% for oferta in mais_acessadas|slice:":4" %}
                 <article class="flash-card" id="oferta-{{ oferta.pk }}">
 
                     <div class="product-image">
@@ -66,7 +66,7 @@
                             </span>
 
                             <span class="product-timer">
-                                {{ oferta.data_fim|date:"d/m/Y" }}
+                                {{ oferta.data_fim|date:"d/m/Y H:i" }}
                             </span>
                         </div>
 
@@ -108,7 +108,7 @@
                                     aria-label="Curtir oferta"
                                 >
                                     <i class="fa-solid fa-thumbs-up"></i>
-                                    {{ oferta.votos_registros.count }}
+                                    {{ oferta.total_curtidas }}
                                 </button>
                             </form>
 

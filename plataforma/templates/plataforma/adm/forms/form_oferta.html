@@ -12,8 +12,22 @@
         <div class="oferta-form-header">
             <div>
                 <span class="oferta-form-eyebrow">ADMINISTRAÇÃO</span>
-                <h1>Cadastrar nova oferta</h1>
-                <p>Preencha os dados para adicionar uma oferta ao site.</p>
+
+                <h1>
+                    {% if modo_edicao %}
+                        Editar oferta
+                    {% else %}
+                        Cadastrar nova oferta
+                    {% endif %}
+                </h1>
+
+                <p>
+                    {% if modo_edicao %}
+                        Atualize as informações da oferta cadastrada no site.
+                    {% else %}
+                        Preencha os dados para adicionar uma oferta ao site.
+                    {% endif %}
+                </p>
             </div>
 
             <a href="{% url 'ofertas_adm' %}" class="oferta-btn-voltar">
@@ -92,34 +106,14 @@
                     </div>
 
                     <div class="oferta-field">
-                        <label for="preco_atual">Preço atual (R$) *</label>
-                        <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            id="preco_atual"
-                            name="preco_atual"
-                            class="oferta-input"
-                            placeholder="Ex.: 99.90"
-                            value="{{ form.preco_atual.value|default_if_none:'' }}"
-                            required
-                        >
+                        <label for="{{ form.preco_atual.id_for_label }}">Preço atual (R$) *</label>
+                        {{ form.preco_atual }}
                         {{ form.preco_atual.errors }}
                     </div>
 
                     <div class="oferta-field">
-                        <label for="preco_anterior">Preço anterior (R$) *</label>
-                        <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            id="preco_anterior"
-                            name="preco_anterior"
-                            class="oferta-input"
-                            placeholder="Ex.: 149.90"
-                            value="{{ form.preco_anterior.value|default_if_none:'' }}"
-                            required
-                        >
+                        <label for="{{ form.preco_anterior.id_for_label }}">Preço anterior (R$) *</label>
+                        {{ form.preco_anterior }}
                         {{ form.preco_anterior.errors }}
                     </div>
 
@@ -161,7 +155,13 @@
                     </div>
 
                     <div class="oferta-field oferta-field-full">
-                        <label for="image_url">URL da imagem</label>
+                        <label for="image_url">Imagem da Oferta</label>
+
+                        {% if oferta and oferta.image_url %}
+                            <div class="oferta-form-preview mb-2">
+                                <img src="{{ oferta.image_url.url }}" alt="{{ oferta.titulo|default:'Imagem da oferta' }}" style="max-height: 150px; border-radius: 6px;">
+                            </div>
+                        {% endif %}
                         <input
                             type="file"
                             id="image_url"
@@ -187,16 +187,16 @@
                     </div>
 
                     <div class="oferta-field">
-                        <label for="duracao_horas">Duração (horas)</label>
+                        <label for="data_fim">Data e hora de validade *</label>
                         <input
-                            type="number"
-                            min="1"
-                            id="duracao_horas"
-                            name="duracao_horas"
+                            type="datetime-local"
+                            id="data_fim"
+                            name="data_fim"
                             class="oferta-input"
-                            value="{{ form.duracao_horas.value|default:24 }}"
+                            value="{% if form.is_bound %}{{ form.data_fim.value|default:'' }}{% else %}{{ oferta.data_fim|date:'Y-m-d\\TH:i'|default:'' }}{% endif %}"
+                            required
                         >
-                        {{ form.duracao_horas.errors }}
+                        {{ form.data_fim.errors }}
                     </div>
                 </div>
             </section>
@@ -244,6 +244,23 @@
                         <span class="oferta-option-text">
                             <strong>Oferta relâmpago</strong>
                             <small>Identificar como uma promoção relâmpago.</small>
+                        </span>
+                    </label>
+
+                    <label class="oferta-option" for="ativo">
+                        <input
+                            type="checkbox"
+                            id="ativo"
+                            name="ativo"
+                            class="oferta-checkbox"
+                            {% if form.ativo.value %}checked{% endif %}
+                        >
+                        <span class="oferta-option-icon destaque">
+                            <i class="fa-solid fa-check"></i>
+                        </span>
+                        <span class="oferta-option-text">
+                            <strong>Oferta ativa</strong>
+                            <small>Desmarque para tirar a oferta do ar.</small>
                         </span>
                     </label>
                 </div>

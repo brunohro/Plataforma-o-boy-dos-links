@@ -1,5 +1,5 @@
 {# Card de cupom reutilizável. Espera a variável "cupom" (e opcionalmente favoritos_cupons_ids) #}
-<article class="coupon-card" id="cupom-{{ cupom.pk }}">
+<article class="coupon-card" id="cupom-{{ cupom.pk }}" {% if not cupom.esta_disponivel %}style="opacity: 0.6;"{% endif %}>
 
     <div class="coupon-card__discount">
         <i class="fa-solid fa-ticket coupon-card__ticket"></i>
@@ -31,7 +31,7 @@
         </p>
 
         <p class="coupon-card__details">
-            Válido até {{ cupom.data_validade|date:"d/m/Y" }}
+            {% if cupom.esta_disponivel %}Válido até{% else %}Validade:{% endif %} {{ cupom.data_validade|date:"d/m/Y" }}
             · <i class="fa-solid fa-copy"></i>
             <span class="coupon-uses" data-uses-for="{{ cupom.pk }}">{{ cupom.total_usos|default:0 }}</span> usos
         </p>
@@ -39,17 +39,21 @@
         <div class="coupon-card__code-area">
             <span class="coupon-card__code" id="codigo-{{ cupom.pk }}">{{ cupom.codigo }}</span>
 
-            <button
-                type="button"
-                class="coupon-card__copy"
-                data-code="{{ cupom.codigo }}"
-                data-copy-url="{% url 'registrar_copia_cupom' cupom.pk %}"
-                data-cupom-id="{{ cupom.pk }}"
-                aria-label="Copiar cupom {{ cupom.codigo }}"
-            >
-                <i class="fa-regular fa-copy"></i>
-                <span>Copiar</span>
-            </button>
+            {% if cupom.esta_disponivel %}
+                <button
+                    type="button"
+                    class="coupon-card__copy"
+                    data-code="{{ cupom.codigo }}"
+                    data-copy-url="{% url 'registrar_copia_cupom' cupom.pk %}"
+                    data-cupom-id="{{ cupom.pk }}"
+                    aria-label="Copiar cupom {{ cupom.codigo }}"
+                >
+                    <i class="fa-regular fa-copy"></i>
+                    <span>Copiar</span>
+                </button>
+            {% else %}
+                <span class="coupon-card__details">Indisponível</span>
+            {% endif %}
         </div>
 
     </div>

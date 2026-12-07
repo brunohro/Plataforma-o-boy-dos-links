@@ -45,7 +45,7 @@
             </button>
 
             {% if request.GET.q %}
-                <a href="{% url 'ofertas_adm' %}" class="ofertas-clear">
+                <a href="{% url 'ofertas_adm' %}" class="oferta-btn-voltar">
                     Limpar
                 </a>
             {% endif %}
@@ -119,6 +119,18 @@
                                 {% if not oferta.is_destaque and not oferta.is_relampago %}
                                     <span class="status-badge status-normal">
                                         Padrão
+                                    </span>
+                                {% endif %}
+
+                                {% if not oferta.ativo %}
+                                    <span class="status-badge status-normal">
+                                        <i class="fa-solid fa-ban"></i>
+                                        Inativa
+                                    </span>
+                                {% elif not oferta.esta_ativa %}
+                                    <span class="status-badge status-normal">
+                                        <i class="fa-regular fa-clock"></i>
+                                        Expirada
                                     </span>
                                 {% endif %}
                             </div>

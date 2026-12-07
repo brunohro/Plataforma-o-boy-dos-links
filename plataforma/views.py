@@ -14,9 +14,9 @@ from django.db.models.functions import TruncDay, TruncMonth, TruncWeek, TruncYea
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_GET
-from .forms import CadastroForm, OfertaForm, CategoriaForm, LojaParceiraForm, CupomForm, BannerForm
-from .models import Banner, Categoria, Cupom, Favorito, LojaParceira, Oferta, UsuarioReal, Voto, ClickOferta, ClickCupom, FavoritoCupom, Visita
-from django.contrib.auth import login
+from .forms import CadastroEtapa1Form, CadastroEtapa2Form, OfertaForm, CategoriaForm, LojaParceiraForm, CupomForm, BannerForm
+from .models import Banner, Categoria, Cupom, Favorito, LojaParceira, Oferta, Produto, Curtida, UsuarioReal, ClickOferta, ClickCupom, FavoritoCupom, Visita
+from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.paginator import Paginator
@@ -38,6 +38,12 @@ TEMPLATE_CADASTRO_ETAPA2 = "plataforma/login/cadastroetapa2.html"
 # FUNÇÕES AUXILIARES (QUERYSETS / INTERAÇÕES)
 #########################################################
 
+# views.py
+from django.shortcuts import render
+from django.db.models import Q
+from .models import Oferta
+
+
 def cupons_ativos_qs():
     """Cupons em vigência no momento."""
     agora = timezone.now()
@@ -57,10 +63,10 @@ def ofertas_ativas_qs():
     agora = timezone.now()
     return (
         Oferta.objects
-        .filter(data_inicio__lte=agora, data_fim__gte=agora, categoria__isnull=False)
+        .filter(ativo=True, data_inicio__lte=agora, data_fim__gte=agora)
         .select_related("loja", "categoria", "cupom")
         .annotate(
-            total_votos=Count("votos_registros", distinct=True),
+            total_curtidas=Count("produto__curtidas", distinct=True),
             total_favoritos=Count("favoritos", distinct=True),
             total_clicks=Count("clicks_registros", distinct=True),
         )
@@ -70,7 +76,11 @@ def ofertas_ativas_qs():
 def interacoes(user):
     """Retorna as interações do usuário com as ofertas."""
     if user.is_authenticated:
-        votos = Voto.objects.filter(usuario=user).values_list("oferta_id", flat=True)
+        votos = (
+            Oferta.objects
+            .filter(produto__curtidas__usuario=user)
+            .values_list("id", flat=True)
+        )
         favoritos = Favorito.objects.filter(usuario=user).values_list("oferta_id", flat=True)
         favoritos_cupons = FavoritoCupom.objects.filter(usuario=user).values_list("cupom_id", flat=True)
         votos = set(votos)
@@ -110,28 +120,46 @@ def conta_visita(view):
             try:
                 registrar_visita(request)
             except Exception:
-                # A estatística nunca pode derrubar o site
                 pass
         return resposta
     return interna
 
 
-def ofertas_recomendadas(user):
-    """Retorna ofertas recomendadas com base nas interações do usuário."""
-    if user.is_authenticated:
-        interacoes_usuario = interacoes(user)
-        categorias_interagidas = (
-            Oferta.objects
-            .filter(id__in=interacoes_usuario["votos"] | interacoes_usuario["favoritos"])
-            .values_list("categoria_id", flat=True)
-        )
-        return (
-            ofertas_ativas_qs()
-            .filter(categoria_id__in=categorias_interagidas)
-            .exclude(id__in=interacoes_usuario["votos"] | interacoes_usuario["favoritos"])
-            .order_by("-data_inicio")[:8]
-        )
-    return ofertas_ativas_qs().order_by("-data_inicio")[:8]
+def ofertas_recomendadas(user, base=None):
+    """Ofertas recomendadas com base nos clicks, curtidas e favoritos do usuário."""
+    if base is None:
+        base = ofertas_ativas_qs()
+
+    
+    if not user.is_authenticated:
+        return base.order_by("-total_clicks")
+
+    categorias = set(
+        ClickOferta.objects.filter(usuario=user).values_list("oferta__categoria_id", flat=True)
+    )
+    categorias |= set(
+        Oferta.objects.filter(produto__curtidas__usuario=user).values_list("categoria_id", flat=True)
+    )
+    categorias |= set(
+        Favorito.objects.filter(usuario=user).values_list("oferta__categoria_id", flat=True)
+    )
+    categorias.discard(None)
+
+    # ofertas que ele já viu não voltam
+    ja_vistas = set(ClickOferta.objects.filter(usuario=user).values_list("oferta_id", flat=True))
+    ja_vistas |= set(Oferta.objects.filter(produto__curtidas__usuario=user).values_list("id", flat=True))
+    ja_vistas |= set(Favorito.objects.filter(usuario=user).values_list("oferta_id", flat=True))
+
+    # sem histórico ainda: mostra as mais acessadas
+    if not categorias:
+        return base.order_by("-total_clicks")
+
+    return (
+        base
+        .filter(categoria_id__in=categorias)
+        .exclude(id__in=ja_vistas)
+        .order_by("-total_clicks", "-data_inicio")
+    )
 
 
 #########################################################
@@ -140,22 +168,10 @@ def ofertas_recomendadas(user):
 
 
 # MEU PERFIL 
-
 @login_required
 def minha_conta(request, id):
-    """Perfil do próprio usuário. Qualquer outro id redireciona para o perfil dele."""
-    if id != request.user.id:
-        return redirect("minha_conta", id=request.user.id)
-
     usuario = request.user
-    return render(request, "plataforma/minha_conta.html", {
-        "usuario": usuario,
-        "total_favoritos": (
-            Favorito.objects.filter(usuario=usuario).count()
-            + FavoritoCupom.objects.filter(usuario=usuario).count()
-        ),
-        "total_votos": Voto.objects.filter(usuario=usuario).count(),
-    })
+    return render(request, "plataforma/minha_conta.html", {"usuario": usuario})
 
 
 # =========================================================
@@ -166,10 +182,10 @@ def minha_conta(request, id):
 def home(request):
     agora = timezone.now()
     ativas = ofertas_ativas_qs()
-    recentes = ativas.filter(is_relampago=False, is_destaque=False).order_by("-criado_em")[:8] ### Adicionado apenas 8 campos de ofertas recentes
+    recentes = ativas.filter(is_relampago=False, is_destaque=False).order_by("-criado_em")[:8]
     ofertas_relampago = ativas.filter(is_relampago=True).order_by("data_fim")[:4]
     ofertas_destaque = ativas.filter(is_destaque=True, is_relampago=False).order_by("-criado_em")[:8]
-    mais_votadas = ativas.order_by("-total_votos")[:8]
+    mais_votadas = ativas.filter(total_curtidas__gt=0).order_by("-total_curtidas", "-criado_em")[:8]
     mais_favoritas = ativas.order_by("-total_favoritos")[:8]
     mais_acessadas = ativas.order_by("-total_clicks")[:8]
     recomendadas = ofertas_recomendadas(request.user)[:8]
@@ -191,18 +207,12 @@ def home(request):
         .annotate(
             total_ativas=Count(
                 "ofertas",
-                filter=Q(ofertas__data_inicio__lte=agora, ofertas__data_fim__gte=agora),
+                filter=Q(ofertas__ativo=True, ofertas__data_inicio__lte=agora, ofertas__data_fim__gte=agora),
             )
         )
         .order_by("-total_ativas", "nome")[:12]
     )
 
-    # cupons2 = (
-    #     Cupom.objects
-    #     .filter(ativo=True, data_validade__gte=agora)
-    #     .select_related("loja")
-    #     .order_by("data_validade")[:6]
-    # )
 
     cupons = cupons_ativos_qs().order_by("data_validade")[:6]
 
@@ -231,39 +241,50 @@ def ofertas(request, tipo="todas"):
     lista = ofertas_ativas_qs().order_by("data_fim")
     categorias = Categoria.objects.all()
 
-    categoria_atual = request.GET.get("categoria", "").strip()
+    categoria_atual = request.GET.get("categoria", "")
+    termo = request.GET.get("q", "").strip()
 
     if tipo == "relampago":
         lista = lista.filter(is_relampago=True)
 
-    # Aceita o id da categoria (?categoria=3) ou o nome (?categoria=Moda)
-    categoria_obj = None
-    if categoria_atual.isdigit():
-        categoria_obj = categorias.filter(id=int(categoria_atual)).first()
-    elif categoria_atual:
-        categoria_obj = categorias.filter(nome__iexact=categoria_atual).first()
+    if tipo == "destaque":
+        lista = lista.filter(is_destaque=True, is_relampago=False)
 
-    if categoria_obj:
-        lista = lista.filter(categoria=categoria_obj)
-        categoria_atual = str(categoria_obj.id)
-    else:
-        categoria_atual = ""
+    if categoria_atual:
+        lista = lista.filter(categoria__id=categoria_atual)
 
-    busca = request.GET.get("q", "").strip()
-    if busca:
+    if tipo == "recomendados":
+        lista = ofertas_recomendadas(request.user, base=lista)
+
+    if termo:
         lista = lista.filter(
-            Q(nome_produto__icontains=busca)
-            | Q(descricao__icontains=busca)
-            | Q(loja__nome__icontains=busca)
-            | Q(categoria__nome__icontains=busca)
-        )
+            Q(nome_produto__icontains=termo)
+            | Q(descricao__icontains=termo)
+            | Q(loja__nome__icontains=termo)
+            | Q(categoria__nome__icontains=termo)
+        ).distinct()
+
+    ordem = request.GET.get("ordem", "")
+    if ordem == "" and tipo != "recomendados":
+        ordem = "recentes"
+
+    if ordem == "recentes":
+        lista = lista.order_by("-criado_em")
+    elif ordem == "mais-acessados":
+        lista = lista.order_by("-total_clicks", "-criado_em")
+    elif ordem == "mais-curtidos":
+        lista = lista.order_by("-total_curtidas", "-criado_em")
+
+    paginator = Paginator(lista, 8) 
+    pagina_atual = paginator.get_page(request.GET.get("page"))
 
     context = {
-        "busca": busca,
-        "ofertas": lista,
+        "ofertas": pagina_atual,
         "categorias": categorias,
         "tipo_pagina": tipo,
         "categoria_atual": categoria_atual,
+        "ordem_atual": ordem,
+        "termo": termo,
         **interacoes(request.user),
     }
 
@@ -277,9 +298,14 @@ def ofertas(request, tipo="todas"):
 @conta_visita
 def cupons(request):
     lista = cupons_ativos_qs().order_by("data_validade")
+
+    paginator = Paginator(lista, 2) 
+    pagina_atual = paginator.get_page(request.GET.get("page"))
+
     return render(request, "plataforma/cupons.html", {
-        "cupons": lista,
-        "total_cupons": lista.count(),
+        "cupons": pagina_atual,
+        "page_obj": pagina_atual,
+        "total_cupons": paginator.count,
         **interacoes(request.user),
     })
 
@@ -291,20 +317,113 @@ def cupons(request):
 @conta_visita
 @login_required
 def favoritos(request):
-    ofertas_favoritas = (
-        ofertas_ativas_qs()
+
+    # ==========================================
+    # 1. OFERTAS FAVORITAS
+    # ==========================================
+
+    ofertas_qs = (
+        Oferta.objects
         .filter(favoritos__usuario=request.user)
+        .select_related("loja")
         .order_by("-favoritos__criado_em")
     )
-    cupons_favoritos = (
+
+    ofertas_paginacao = Paginator(ofertas_qs, 4)
+    ofertas_favoritas = ofertas_paginacao.get_page(
+        request.GET.get("ofertas_page")
+    )
+
+    # ==========================================
+    # 2. CUPONS FAVORITOS
+    # ==========================================
+
+    cupons_qs = (
         Cupom.objects
         .filter(favoritoscupons__usuario=request.user)
         .select_related("loja")
         .order_by("-favoritoscupons__criado_em")
     )
+
+    cupons_paginacao = Paginator(cupons_qs, 4)
+    cupons_favoritos = cupons_paginacao.get_page(
+        request.GET.get("cupons_page")
+    )
+
+    # ==========================================
+    # 3. PRODUTOS CURTIDOS
+    # ==========================================
+
+    produtos_qs = (
+        Produto.objects
+        .filter(curtidas__usuario=request.user)
+        .order_by("-curtidas__criado_em")
+    )
+
+    produtos_paginacao = Paginator(produtos_qs, 4)
+    produtos_page = produtos_paginacao.get_page(
+        request.GET.get("produtos_page")
+    )
+
+    # Trabalhamos somente com os produtos da página atual.
+    produtos_curtidos = list(produtos_page.object_list)
+
+    # ==========================================
+    # 4. OFERTAS ATIVAS DE CADA PRODUTO
+    # ==========================================
+
+    ofertas_por_produto = {}
+
+    for oferta in (
+        ofertas_ativas_qs()
+        .filter(produto__in=produtos_curtidos)
+        .order_by("preco_atual")
+    ):
+        ofertas_por_produto.setdefault(
+            oferta.produto_id, []
+        ).append(oferta)
+
+    for produto in produtos_curtidos:
+
+        produto.ofertas_ativas = ofertas_por_produto.get(
+            produto.id, []
+        )
+
+        imagem = next(
+            (o.image_url for o in produto.ofertas_ativas if o.image_url),
+            None
+        )
+
+        if not imagem and produto.imagem:
+            imagem = produto.imagem
+
+        if not imagem:
+            outra = (
+                produto.ofertas
+                .exclude(image_url="")
+                .exclude(image_url__isnull=True)
+                .first()
+            )
+
+            imagem = outra.image_url if outra else None
+
+        produto.imagem_exibida = imagem
+
+    # ==========================================
+    # 5. RETORNO
+    # ==========================================
+
     return render(request, "plataforma/favoritos.html", {
+        "produtos_curtidos": produtos_curtidos,
+        "produtos_paginacao": produtos_page,
+
         "ofertas_favoritas": ofertas_favoritas,
         "cupons_favoritos": cupons_favoritos,
+
+        "total_ofertas_favoritas": ofertas_paginacao.count,
+        "total_produtos_curtidos": produtos_paginacao.count,
+        "total_cupons_favoritos": cupons_paginacao.count,
+
         **interacoes(request.user),
     })
 
@@ -344,22 +463,32 @@ def ir_para_oferta(request, pk):
 
 @require_POST
 def votar_oferta(request, pk):
+    """Curtir / descurtir. A curtida fica no PRODUTO da oferta, não na oferta."""
     if not request.user.is_authenticated:
         return redirect("login")
 
     oferta = get_object_or_404(Oferta, pk=pk)
 
-    voto, criado = Voto.objects.get_or_create(usuario=request.user, oferta=oferta)
-    if not criado:
-        voto.delete()
+    if oferta.produto_id is None:
+        oferta.save()
+
+    curtida, criada = Curtida.objects.get_or_create(usuario=request.user, produto=oferta.produto)
+    if not criada:
+        curtida.delete()
 
     voltar = request.META.get("HTTP_REFERER", "/")
     return redirect(f"{voltar}#oferta-{oferta.pk}")
 
 
-# =========================================================
-# FAVORITOS (AÇÕES)
-# =========================================================
+@require_POST
+def descurtir_produto(request, pk):
+    """Remove a curtida direto pelo PRODUTO (funciona mesmo sem nenhuma oferta ativa)."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+
+    Curtida.objects.filter(usuario=request.user, produto_id=pk).delete()
+    return redirect("favoritos")
+
 
 @require_POST
 def favoritar_oferta(request, pk):
@@ -401,62 +530,44 @@ def login_view(request):
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
             login(request, form.get_user())
-            destino = request.POST.get("next") or request.GET.get("next") or ""
-            if not url_has_allowed_host_and_scheme(
-                destino, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-            ):
-                destino = "index"
-            return redirect(destino)
+            return redirect("index")
+            
     else:
         form = AuthenticationForm()
-    return render(request, TEMPLATE_LOGIN, {
-        "form": form,
-        "next": request.GET.get("next", ""),
-    })
+    return render(request, TEMPLATE_LOGIN, {"form": form})
 
 
 @conta_visita
 def cadastro_etapa1(request):
+    if request.user.is_authenticated:
+        return redirect("home")
+
     if request.method == "POST":
-        form = CadastroForm(request.POST)
-
-        form.errors.pop('sexo', None)
-        form.errors.pop('password1', None)
-        form.errors.pop('password2', None)
-
-        campos_etapa1 = ['username', 'email', 'telefone', 'data_nascimento']
-        if not any(campo in form.errors for campo in campos_etapa1):
-            request.session['cadastro'] = {
-                campo: request.POST.get(campo) for campo in campos_etapa1
-            }
-            return redirect("cadastro_etapa2")
+        form = CadastroEtapa1Form(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            messages.success(request, "Conta criada com sucesso!")
+            return redirect("index")
     else:
-        dados_salvos = request.session.get('cadastro', None)
-        form = CadastroForm(initial=dados_salvos)
+        form = CadastroEtapa1Form()
 
     return render(request, TEMPLATE_CADASTRO, {"form": form})
 
-
+@login_required
 @conta_visita
 def cadastro_etapa2(request):
-    dados_etapa1 = request.session.get('cadastro')
-    if not dados_etapa1:
-        # Abriu o passo 2 direto (ou a sessão expirou): volta para o passo 1
-        return redirect("cadastro")
-
     if request.method == "POST":
-        dados_completos = dados_etapa1.copy()
-
-        dados_completos.update(request.POST.dict())
-
-        form = CadastroForm(dados_completos)
+        form = CadastroEtapa2Form(request.POST, instance=request.user)
         if form.is_valid():
-            form.save()
-            request.session.pop('cadastro', None)
-            messages.success(request, "Cadastro realizado com sucesso!")
-            return redirect("login")
+            user = form.save(commit=False)
+            user.cadastro_completo = True
+            user.save()
+            messages.success(request, "Dados complementares salvos com sucesso!")
+            return redirect("index")
     else:
-        form = CadastroForm()
+        form = CadastroEtapa2Form(instance=request.user)
+
     return render(request, TEMPLATE_CADASTRO_ETAPA2, {"form": form})
 
 
@@ -484,7 +595,7 @@ def admin_dashboard(request):
         "total_destaques": Oferta.objects.filter(is_destaque=True).count(),
         "total_relampago": Oferta.objects.filter(is_relampago=True).count(),
         "total_com_cupom": Oferta.objects.filter(cupom__isnull=False).count(),
-        "total_votos": Voto.objects.count(),
+        "total_curtidas": Curtida.objects.count(),
         "total_favoritos": Favorito.objects.count(),
         "total_clicks": ClickOferta.objects.count() + ClickCupom.objects.count(),
         "ofertas": (
@@ -508,7 +619,7 @@ def admin_dashboard(request):
 
 try:
     FUSO_GRAFICO = ZoneInfo("America/Sao_Paulo")
-except Exception:  # sem base de fusos instalada
+except Exception:
     FUSO_GRAFICO = timezone.get_current_timezone()
 
 AGRUPAMENTOS = {
@@ -612,14 +723,13 @@ def adm_usuarios(request):
     if busca:
         usuarios = usuarios.filter(
             Q(username__icontains=busca) |
-            Q(apelido__icontains=busca) |
+            Q(nome_completo__icontains=busca) |
             Q(email__icontains=busca) |
             Q(telefone__icontains=busca)
         )
     paginator = Paginator(usuarios, 10)
     page_obj = paginator.get_page(request.GET.get('page'))
-    # A tabela percorre a página atual (antes percorria todos os usuários)
-    return render(request, "plataforma/adm/usuarios_adm.html", {"usuarios": page_obj, "page_obj": page_obj, "eh_superadmin": request.user.is_superuser,})
+    return render(request, "plataforma/adm/usuarios_adm.html", {"usuarios": usuarios, "page_obj": page_obj, "eh_superadmin": request.user.is_superuser,})
 
 
 @staff_member_required
@@ -672,6 +782,78 @@ def categorias_adm(request):
 
 
 @staff_member_required
+def produtos_adm(request):
+    """Lista os produtos com o total de ofertas e de curtidas de cada um."""
+    busca = request.GET.get('q', '').strip()
+    produtos = (
+        Produto.objects
+        .annotate(
+            total_curtidas=Count("curtidas", distinct=True),
+            total_ofertas=Count("ofertas", distinct=True),
+        )
+        .order_by("-total_curtidas", "nome")
+    )
+
+    if busca:
+        produtos = produtos.filter(nome__icontains=busca)
+
+    paginator = Paginator(produtos, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    for produto in page_obj:
+        oferta = (
+            produto.ofertas
+            .exclude(image_url="")
+            .exclude(image_url__isnull=True)
+            .first()
+        )
+        produto.imagem_exibida = oferta.image_url if oferta else produto.imagem
+
+    return render(request, "plataforma/adm/produtos_adm.html", {"produtos": page_obj, "page_obj": page_obj})
+
+
+@staff_member_required
+@require_POST
+def excluir_produto_adm(request, id):
+    """Deleta o produto, as curtidas dele e todas as ofertas ligadas a ele."""
+    produto = get_object_or_404(Produto, id=id)
+    nome = produto.nome
+    total_ofertas = produto.ofertas.count()
+
+    produto.ofertas.all().delete()
+    produto.delete()
+
+    messages.success(
+        request,
+        f'Produto "{nome}" excluído com sucesso, junto com {total_ofertas} oferta(s).'
+    )
+    return redirect("produtos_adm")
+
+
+@staff_member_required
+def curtidas_produto_adm(request, id):
+    """Mostra quais usuários curtiram um produto."""
+    produto = get_object_or_404(Produto, id=id)
+    busca = request.GET.get('q', '').strip()
+    curtidas = produto.curtidas.select_related("usuario").order_by("-criado_em")
+
+    if busca:
+        curtidas = curtidas.filter(
+            Q(usuario__nome_completo__icontains=busca) |
+            Q(usuario__username__icontains=busca) |
+            Q(usuario__email__icontains=busca)
+        )
+
+    paginator = Paginator(curtidas, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    return render(request, "plataforma/adm/curtidas_produto_adm.html", {
+        "produto": produto,
+        "curtidas": page_obj,
+        "page_obj": page_obj,
+    })
+
+
+@staff_member_required
 def cupons_adm(request):
     busca = request.GET.get('q', '').strip()
     cupons = (
@@ -694,69 +876,40 @@ def cupons_adm(request):
 # =========================================================
 # CRUD DE OFERTAS
 # =========================================================
-
 @staff_member_required
-def criar_oferta(request):
+def cadastrar_editar_oferta(request, id=None):
     lojas = LojaParceira.objects.all()
     categorias = Categoria.objects.all()
     cupons = Cupom.objects.all()
 
-    if request.method == "POST":
-        form = OfertaForm(request.POST, request.FILES)
+    oferta = get_object_or_404(Oferta, id=id) if id else None
+
+    if request.method == 'POST':
+        form = OfertaForm(request.POST, request.FILES, instance=oferta)
 
         if form.is_valid():
-            oferta = form.save()
-            messages.success(
-                request,
-                f'Oferta "{oferta.nome_produto}" cadastrada com sucesso!'
-            )
-            return redirect("ofertas_adm")
-    else:
-        form = OfertaForm()
+            form.save()
 
-    return render(request, "plataforma/adm/forms/form_oferta.html", {
-        "form": form,
-        "lojas": lojas,
-        "categorias": categorias,
-        "cupons": cupons,
-        "modo_edicao": False
-    })
+            if oferta:
+                messages.success(request, 'Oferta atualizada com sucesso!')
+            else:
+                messages.success(request, 'Oferta cadastrada com sucesso!')
 
-
-@staff_member_required
-def editar_oferta(request, id):
-    lojas = LojaParceira.objects.all()
-    categorias = Categoria.objects.all()
-    cupons = Cupom.objects.all()
-
-    oferta = get_object_or_404(Oferta, id=id)
-
-    if request.method == "POST":
-        form = OfertaForm(
-            request.POST,
-            request.FILES,
-            instance=oferta
-        )
-
-        if form.is_valid():
-            oferta = form.save()
-            messages.success(
-                request,
-                f'Oferta "{oferta.nome_produto}" atualizada com sucesso!'
-            )
-            return redirect("ofertas_adm")
+            return redirect('ofertas_adm')
 
     else:
         form = OfertaForm(instance=oferta)
 
-    return render(request, "plataforma/adm/forms/form_oferta.html", {
-        "form": form,
-        "oferta": oferta,
-        "lojas": lojas,
-        "categorias": categorias,
-        "cupons": cupons,
-        "modo_edicao": True,
-    })
+    context = {
+        'form': form,
+        'lojas': lojas,
+        'categorias': categorias,
+        'cupons': cupons,
+        'oferta': oferta,
+        'modo_edicao': oferta is not None
+    }
+
+    return render(request, "plataforma/adm/forms/form_oferta.html", context)
 
 
 @staff_member_required
@@ -773,38 +926,33 @@ def excluir_oferta(request, id):
 # =========================================================
 # CRUD CATEGORIAS
 # =========================================================
-
 @staff_member_required
-def criar_categoria(request):
-    if request.method == "POST":
-        form = CategoriaForm(request.POST, request.FILES)
-        if form.is_valid():
-            categoria = form.save()
-            messages.success(request, f'Categoria "{categoria.nome}" cadastrada com sucesso!')
-            return redirect("categorias_adm")
-    else:
-        form = CategoriaForm()
+def cadastrar_editar_categoria(request, id=None):
+    categoria = get_object_or_404(Categoria, id=id) if id else None
 
-    return render(request, "plataforma/adm/forms/form_categoria.html",{"form": form})
-
-
-@staff_member_required
-def editar_categoria(request, id):
-    categoria = get_object_or_404(Categoria, id=id)
-
-    if request.method == "POST":
+    if request.method == 'POST':
         form = CategoriaForm(request.POST, request.FILES, instance=categoria)
+
         if form.is_valid():
-            categoria = form.save()
-            messages.success(request, f'Categoria "{categoria.nome}" atualizada com sucesso!')
-            return redirect("categorias_adm")
-    else:
+            form.save()
+
+            if categoria:
+                messages.success(request, "Categoria Atualizada com sucesso!")
+            else:
+                messages.success(request, "Categoria Cadastrada com sucesso!")
+
+            return redirect('categorias_adm')
+
+    else: 
         form = CategoriaForm(instance=categoria)
 
-    return render(request, "plataforma/adm/forms/form_categoria.html", {
-        "form": form,
-        "categoria": categoria,
-    })
+    context = {
+        'form': form,
+        'categoria': categoria,
+        'modo_edicao': categoria is not None
+    }
+
+    return render(request, "plataforma/adm/forms/form_categoria.html", context)
 
 
 @staff_member_required
@@ -821,50 +969,33 @@ def excluir_categoria(request, id):
 # =========================================================
 # CRUD LOJAPARCEIRA
 # =========================================================
-
 @staff_member_required
-def cadastrar_loja(request):
-    if request.method == "POST":
-        form = LojaParceiraForm(request.POST, request.FILES)
-        if form.is_valid():
-            loja = form.save()
-            messages.success(request, f'Loja "{loja.nome}" cadastrada com sucesso!')
-            return redirect("lojas_adm")
-    else:
-        form = LojaParceiraForm()
+def cadastrar_editar_loja(request, id=None):
+    loja = get_object_or_404(LojaParceira, id=id) if id else  None
 
-    return render(request, "plataforma/adm/forms/form_loja.html",{"form": form})
-
-
-@staff_member_required
-def editar_loja(request, id):
-    loja = get_object_or_404(LojaParceira, pk=id)
-
-    if request.method == "POST":
-        form = LojaParceiraForm(
-            request.POST,
-            request.FILES,
-            instance=loja
-        )
+    if request.method == 'POST':
+        form = LojaParceiraForm(request.POST, request.FILES, instance=loja)
 
         if form.is_valid():
-            loja = form.save()
-            messages.success(
-                request,
-                f'Loja "{loja.nome}" atualizada com sucesso!'
-            )
-            return redirect("lojas_adm")
+            form.save()
+
+            if loja:
+                messages.success(request, "Loja Atualizada com sucesso!")
+            else:
+                messages.success(request, "Loja Cadastrada com sucesso!")
+
+            return redirect('lojas_adm')
+
     else:
         form = LojaParceiraForm(instance=loja)
 
-    return render(
-        request,
-        "plataforma/adm/forms/form_loja.html",
-        {
-            "form": form,
-            "loja": loja,
-        }
-    )
+    context = {
+        'form': form,
+        'loja': loja,
+        'modo_edicao': loja is not None
+    }
+
+    return render(request, "plataforma/adm/forms/form_loja.html", context)
 
 
 @staff_member_required
@@ -883,50 +1014,35 @@ def excluir_loja(request, id):
 # =========================================================
 
 @staff_member_required
-def criar_cupom(request):
+def cadastrar_editar_cupom(request, id=None):
     lojas = LojaParceira.objects.all()
 
-    if request.method == "POST":
-        form = CupomForm(request.POST, request.FILES)
+    cupom = get_object_or_404(Cupom, id=id) if id else None
+
+    if request.method == 'POST':
+        form = CupomForm(request.POST, instance=cupom)
 
         if form.is_valid():
             form.save()
-            messages.success(request, "Cupom cadastrado com sucesso!")
-            return redirect("cupons_adm")
-    else:
-        form = CupomForm()
 
-    return render(request, "plataforma/adm/forms/form_cupom.html", {
-        "form": form,
-        "lojas": lojas,
-    })
+            if cupom:
+                messages.success(request, "Cupom Atualizado com sucesso!")
+            else:
+                messages.success(request, "Cupom Cadastrado com sucesso!")
 
-
-@staff_member_required
-def editar_cupom(request, id):
-    cupom = get_object_or_404(Cupom, id=id)
-    lojas = LojaParceira.objects.all()
-
-    if request.method == "POST":
-        form = CupomForm(
-            request.POST,
-            request.FILES,
-            instance=cupom
-        )
-
-        if form.is_valid():
-            form.save()
-            messages.success(request, "Cupom atualizado com sucesso!")
-            return redirect("cupons_adm")
+            return redirect('cupons_adm')
     else:
         form = CupomForm(instance=cupom)
 
-    return render(request, "plataforma/adm/forms/form_cupom.html", {
-        "form": form,
-        "cupom": cupom,
-        "lojas": lojas,
-    })
+    context = {
+        'form': form,
+        'lojas': lojas,
+        'cupom': cupom,
+        'modo_edicao': cupom is not None
+    }
 
+    return render(request, "plataforma/adm/forms/form_cupom.html", context)
+    
 
 @staff_member_required
 @require_POST
@@ -947,7 +1063,6 @@ def banners_adm(request):
 
     banners = Banner.objects.all()
 
-    # Busca
     busca = request.GET.get('q', '')
 
     if busca:
@@ -956,10 +1071,8 @@ def banners_adm(request):
             Q(descricao__icontains=busca)
         )
 
-    # Ordenação
     banners = banners.order_by('ordem', '-criado_em')
 
-    # Paginação
     paginator = Paginator(banners, 10)
 
     page_number = request.GET.get('page')
@@ -977,60 +1090,16 @@ def banners_adm(request):
     )
 
 @staff_member_required
-def cadastrar_banner(request):
+def cadastrar_editar_banner(request, id=None):
+    banner = get_object_or_404(Banner, id=id) if id else None
 
     if request.method == 'POST':
-
-        form = BannerForm(
-            request.POST,
-            request.FILES
-        )
+        form = BannerForm(request.POST, request.FILES, instance=banner)
 
         if form.is_valid():
-
             form.save()
 
-            messages.success(
-                request,
-                'Banner cadastrado com sucesso!'
-            )
-
-            return redirect('banners_adm')
-
-    else:
-        form = BannerForm()
-
-    context = {
-        'form': form,
-    }
-
-    return render(
-        request,
-        'plataforma/adm/forms/form_banner.html',
-        context
-    )
-
-@staff_member_required
-def editar_banner(request, id):
-
-    banner = get_object_or_404(Banner, id=id)
-
-    if request.method == 'POST':
-
-        form = BannerForm(
-            request.POST,
-            request.FILES,
-            instance=banner
-        )
-
-        if form.is_valid():
-
-            form.save()
-
-            messages.success(
-                request,
-                'Banner atualizado com sucesso!'
-            )
+            messages.success(request, 'Banner cadastrado com sucesso!')
 
             return redirect('banners_adm')
 
@@ -1039,7 +1108,7 @@ def editar_banner(request, id):
 
     context = {
         'form': form,
-        'banner': banner,
+        'modo_edicao': bool(id)
     }
 
     return render(
@@ -1047,6 +1116,7 @@ def editar_banner(request, id):
         'plataforma/adm/forms/form_banner.html',
         context
     )
+
 
 @staff_member_required
 @require_POST
@@ -1065,10 +1135,15 @@ def excluir_banner(request, id):
     return redirect('banners_adm')
 
 
-
 # =========================================================
 # CRUD USUÁRIO
 # =========================================================
+
+def usuarios_adm(request):
+    usuarios = UsuarioReal.filter(is_active=True).order_by("nome")
+
+    return render(request, "plataforma/adm/usuarios_adm.html", {"usuarios": usuarios})
+
 
 @staff_member_required
 @require_POST
@@ -1111,11 +1186,35 @@ def alterar_permissao_usuario(request, id):
 
     return redirect(destino)
 
-
-
-
-
 #suporte 
 
 def suporte(request):
     return render(request, "plataforma/suporte.html")
+
+
+#editar dados do usuário
+@login_required
+def editar_perfil(request):
+    usuario = request.user
+
+    if request.method == 'POST':
+        form1 = CadastroEtapa1Form(request.POST, instance=usuario, edicao=True)
+        form2 = CadastroEtapa2Form(request.POST, instance=usuario)
+
+        if form1.is_valid() and form2.is_valid():
+            form1.save()
+            form2.save()
+
+            update_session_auth_hash(request, usuario)
+
+            messages.success(request, "Dados atualizados com sucesso!")
+            return redirect("minha_conta", id=usuario.id)
+    
+    else:
+        form1 = CadastroEtapa1Form(instance=usuario, edicao=True)
+        form2 = CadastroEtapa2Form(instance=usuario)
+
+    return render(request, "plataforma/editar_perfil.html", {
+        'form1': form1,
+        'form2': form2
+    })

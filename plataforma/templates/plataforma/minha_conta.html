@@ -19,7 +19,7 @@
 
                 <div class="profile-card__identity">
                     <h2>
-                        {{ usuario.apelido|default:usuario.username }}
+                        {{ usuario.nome_completo|default:usuario.username }}
                         {% include 'plataforma/components/selo_funcao.html' with usuario=usuario %}
                     </h2>
                     <p class="profile-card__since">
@@ -31,8 +31,13 @@
             <div class="profile-card__information">
 
                 <div class="profile-field">
-                    <span>Apelido</span>
+                    <span>Usuário</span>
                     <strong>{{ usuario.username }}</strong>
+                </div>
+
+                <div class="profile-field">
+                    <span>Nome completo</span>
+                    <strong>{{ usuario.nome_completo|default:"Não informado" }}</strong>
                 </div>
 
                 <div class="profile-field">
@@ -75,7 +80,12 @@
                         {% else %}Usuário{% endif %}
                     </strong>
                 </div>
-
+                <div class="profile-card__actions">
+                    <a href="{% url 'editar_perfil' %}" class="profile-action">
+                        <i class="fa-solid fa-user-pen"></i>
+                            Editar perfil
+                    </a>
+                </div>
             </div>
 
         </div>

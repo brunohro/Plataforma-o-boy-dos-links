@@ -3,6 +3,20 @@ from django.contrib.auth.forms import UserCreationForm
 from .models import UsuarioReal, Categoria, Oferta, LojaParceira, Cupom, Banner
 
 
+def validar_nome(nome):
+    if len(nome.strip()) < 3:
+        raise forms.ValidationError(
+            'O nome do produto deve possuir pelo menos 3 caracteres!'
+        )
+    
+    if not any(letra.isalpha() for letra in nome):
+        raise forms.ValidationError(
+            'O nome do produto deve conter letras!'
+        )
+    
+    return nome
+
+
 class CadastroEtapa1Form(UserCreationForm):
     class Meta:
         model = UsuarioReal
@@ -137,18 +151,7 @@ class OfertaForm(forms.ModelForm):
 
     def clean_nome_produto(self):
         nome = self.cleaned_data.get('nome_produto')
-
-        if len(nome.strip()) < 3:
-            raise forms.ValidationError(
-                'O nome do produto deve possuir pelo menos 3 caracteres!'
-            )
-
-        if not any(letra.isalpha() for letra in nome):
-            raise forms.ValidationError(
-                'O nome do produto deve conter letras!'
-            )
-
-        return nome
+        return validar_nome(nome)
 
     def clean_preco_atual(self):
         preco = self.cleaned_data.get('preco_atual')
@@ -159,6 +162,7 @@ class OfertaForm(forms.ModelForm):
             )
 
         return preco
+
 
 class CategoriaForm(forms.ModelForm):
     class Meta:
@@ -185,7 +189,11 @@ class LojaParceiraForm(forms.ModelForm):
             self.fields['logo_imagem'].widget.attrs['placeholder'] = 'https://...imagem.jpeg'
             self.fields['verificado'].widget.attrs['class'] = 'form-check-input'
 
+    def clean_nome(self):
+        nome = self.cleaned_data.get('nome')
+        return validar_nome(nome)
 
+    
 class CupomForm(forms.ModelForm):
     class Meta:
         model = Cupom
@@ -257,3 +265,33 @@ class BannerForm(forms.ModelForm):
                 'class': 'form-check-input'
             }),
         }
+
+    def clean_titulo(self):
+        titulo = self.cleaned_data.get('titulo')
+
+        if len(titulo.strip()) < 5:
+            raise forms.ValidationError(
+                'O título do banner deve conter ao menos 5 caracteres!'
+            )
+
+        if not any(letra.isalpha() for letra in titulo):
+            raise forms.ValidationError(
+                'O título do banner deve conter letras!'
+            )
+
+        return titulo
+
+    def clean_etiqueta(self):
+        etiqueta = self.cleaned_data.get('etiqueta')
+
+        if len(etiqueta.strip()) < 5:
+            raise forms.ValidationError(
+                'A etiqueta banner deve conter ao menos 5 caracteres!'
+            )
+
+        if not any(letra.isalpha() for letra in etiqueta):
+            raise forms.ValidationError(
+                'A etiqueta do banner deve conter letras!'
+            )
+
+        return etiqueta

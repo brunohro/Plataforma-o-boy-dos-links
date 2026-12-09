@@ -173,6 +173,12 @@ class CategoriaForm(forms.ModelForm):
             "icone_imagem": forms.ClearableFileInput(attrs={"class": "form-control", "accept": "image/*"}),
         }
 
+    def clean_nome(self):
+        nome = self.cleaned_data.get('nome')
+        if not nome.isalpha():
+            raise forms.ValidationError('Apenas letras são permitidas.', code='invalid')
+
+        return validar_nome(nome)
 
 class LojaParceiraForm(forms.ModelForm):
     class Meta:

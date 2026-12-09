@@ -10,8 +10,8 @@ from forms import CadastroEtapa1Form, CadastroEtapa2Form
 from models import Cupom, Favorito, Oferta, Curtida, ClickOferta, ClickCupom, FavoritoCupom
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
-from .view_f_auxiliares import conta_visita
-from .view_interacoes import login
+from .funcoes_auxiliares import conta_visita
+from .interacoes import login
 
 
 #########################################################

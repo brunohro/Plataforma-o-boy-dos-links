@@ -169,6 +169,37 @@ def dados_grafico_adm(request):
 # =========================================================
 # LISTAGENS (ADM)
 # =========================================================
+@staff_member_required
+def banners_adm(request):
+
+    banners = Banner.objects.all()
+
+    busca = request.GET.get('q', '')
+
+    if busca:
+        banners = banners.filter(
+            Q(titulo__icontains=busca) |
+            Q(descricao__icontains=busca)
+        )
+
+    banners = banners.order_by('ordem', '-criado_em')
+
+    paginator = Paginator(banners, 10)
+
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    context = {
+        'banners': page_obj,
+        'page_obj': page_obj,
+    }
+
+    return render(
+        request,
+        'plataforma/adm/banners_adm.html',
+        context
+    )
+
 
 @staff_member_required
 def adm_usuarios(request):

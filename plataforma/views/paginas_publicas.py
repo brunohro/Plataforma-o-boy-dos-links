@@ -9,7 +9,7 @@ from models import Banner, Categoria, Cupom, LojaParceira, Oferta, Produto
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from .view_f_auxiliares import conta_visita, ofertas_ativas_qs, ofertas_recomendadas, cupons_ativos_qs, interacoes
+from .funcoes_auxiliares import conta_visita, ofertas_ativas_qs, ofertas_recomendadas, cupons_ativos_qs, interacoes
 
 
 #########################################################

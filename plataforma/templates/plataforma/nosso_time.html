@@ -1,0 +1,116 @@
+{% extends 'plataforma/base.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="team-page">
+
+    <!-- CABEÇALHO -->
+    <section class="team-header">
+        <span class="team-label">
+            <i class="fa-solid fa-users"></i>
+            NOSSO TIME
+        </span>
+
+        <h1>Quem faz o <span>Boy dos Links</span> acontecer</h1>
+
+        <p>
+            O Boy dos Links nasceu como Projeto Integrador do curso de
+            Análise e Desenvolvimento de Sistemas do IFRN. Conheça as pessoas
+            que planejaram, modelaram e construíram a plataforma.
+        </p>
+    </section>
+
+    <!-- MEMBROS -->
+    <section class="team-grid">
+
+        {% for membro in membros %}
+        <article class="team-card">
+
+            <div class="team-avatar">
+                {% if membro.foto %}
+                    <img src="{% static membro.foto %}" alt="Foto de {{ membro.nome }}">
+                {% else %}
+                    <span>{{ membro.nome|slice:":1" }}</span>
+                {% endif %}
+            </div>
+
+            <h3>{{ membro.nome }}</h3>
+            <span class="team-role">{{ membro.cargo }}</span>
+
+            <p>{{ membro.descricao }}</p>
+
+            {% if membro.github or membro.linkedin %}
+            <div class="team-socials">
+                {% if membro.github %}
+                <a href="{{ membro.github }}" target="_blank" rel="noopener noreferrer"
+                   aria-label="GitHub de {{ membro.nome }}">
+                    <i class="fa-brands fa-github"></i>
+                </a>
+                {% endif %}
+                {% if membro.linkedin %}
+                <a href="{{ membro.linkedin }}" target="_blank" rel="noopener noreferrer"
+                   aria-label="LinkedIn de {{ membro.nome }}">
+                    <i class="fa-brands fa-linkedin-in"></i>
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+
+        </article>
+        {% endfor %}
+
+    </section>
+
+    <!-- ORIENTAÇÃO -->
+    <section class="team-advisor">
+
+        <div class="team-advisor-icon">
+            {% if orientadora.foto %}
+                <img src="{% static orientadora.foto %}" alt="Foto de {{ orientadora.nome }}">
+            {% else %}
+                <i class="fa-solid fa-graduation-cap"></i>
+            {% endif %}
+        </div>
+
+        <div class="team-advisor-content">
+            <span class="team-label">{{ orientadora.cargo|upper }}</span>
+            <h2>{{ orientadora.nome }}</h2>
+            <p>{{ orientadora.descricao }}</p>
+        </div>
+
+        {% if orientadora.linkedin %}
+        <a href="{{ orientadora.linkedin }}" target="_blank" rel="noopener noreferrer"
+           class="team-advisor-link">
+            Ver perfil
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+        </a>
+        {% endif %}
+
+    </section>
+
+    <!-- CTA FINAL -->
+    <section class="team-cta">
+
+        <div class="team-cta-icon">
+            <i class="fa-solid fa-comments"></i>
+        </div>
+
+        <div class="team-cta-content">
+            <h2>Quer falar com a gente?</h2>
+            <p>
+                Sugestões, dúvidas ou parcerias com lojas: nossa equipe
+                está pronta para conversar.
+            </p>
+        </div>
+
+        <a href="{% url 'suporte' %}" class="team-cta-button">
+            Ir para o suporte
+            <i class="fa-solid fa-arrow-right"></i>
+        </a>
+
+    </section>
+
+</div>
+
+{% endblock %}

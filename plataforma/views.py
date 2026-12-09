@@ -1192,6 +1192,61 @@ def suporte(request):
     return render(request, "plataforma/suporte.html")
 
 
+#nosso time
+# Para atualizar a página, basta editar as listas abaixo.
+# "foto" é opcional (caminho dentro de static/, ex.: "images/time/maria.jpg");
+# sem foto, a página mostra as iniciais do nome.
+ORIENTADORA = {
+    "nome": "Profª Me. Beatriz Soares",
+    "cargo": "Docente orientadora",
+    "descricao": "Orientação do projeto na disciplina de Análise e Projeto Orientado a Objetos (APOO).",
+    "foto": "",
+    "linkedin": "",
+}
+
+MEMBROS_TIME = [
+    {
+        "nome": "JV",
+        "cargo": "Back-end",
+        "descricao": "Escreva aqui uma frase curta sobre o que esta pessoa fez no projeto.",
+        "foto": "images/time/jv.jpeg",
+        "github": "",
+        "linkedin": "",
+    },
+    {
+        "nome": "Savio Rodrigues",
+        "cargo": "Back-end",
+        "descricao": "Amo meu chefinho.",
+        "foto": "images/time/savio-bronks.jpeg",
+        "github": "",
+        "linkedin": "",
+    },
+    {
+        "nome": "Bruno Henrique",
+        "cargo": "Front-end",
+        "descricao": "Escreva aqui uma frase curta sobre o que esta pessoa fez no projeto.",
+        "foto": "images/time/bruno-henrique.jpeg",
+        "github": "",
+        "linkedin": "",
+    },
+    {
+        "nome": "João Pedro ",
+        "cargo": "front-end",
+        "descricao": "Escreva aqui uma frase curta sobre o que esta pessoa fez no projeto.",
+        "foto": "images/time/joao-pedro-ful-strak.jpg",
+        "github": "",
+        "linkedin": "",
+    },
+]
+
+
+def nosso_time(request):
+    return render(request, "plataforma/nosso_time.html", {
+        "orientadora": ORIENTADORA,
+        "membros": MEMBROS_TIME,
+    })
+
+
 #editar dados do usuário
 @login_required
 def editar_perfil(request):

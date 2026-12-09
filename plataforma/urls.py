@@ -37,6 +37,9 @@ urlpatterns = [
     #suporte
     path("suporte/", views.suporte, name="suporte"),
 
+    #nosso time
+    path("nosso-time/", views.nosso_time, name="nosso_time"),
+
     # Painel administrativo
     path("adm/", views.admin_dashboard, name="painel_adm"),
     path("adm/grafico/", views.dados_grafico_adm, name="dados_grafico_adm"),

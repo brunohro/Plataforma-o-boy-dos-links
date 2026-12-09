@@ -1,6 +1,7 @@
 {% load static %}
 
 <header class="site-header">
+
     <!-- TOP BAR -->
     <div class="top-bar">
         <div class="container top-bar-content">
@@ -28,35 +29,25 @@
     <!-- HEADER PRINCIPAL -->
     <div class="header-main container">
 
-        <!-- MENU MOBILE -->
-        <button class="mobile-menu-button" id="mobileMenuButton">
+        <!-- BOTÃO MENU MOBILE -->
+        <button type="button" class="mobile-menu-button" id="mobileMenuButton" aria-label="Abrir menu" aria-controls="mobileMenu" aria-expanded="false">
             <i class="fa-solid fa-bars"></i>
         </button>
 
-
         <!-- LOGO -->
         <a href="/" class="logo">
-
             <span class="logo-icon">
                 <img src="{% static 'images/favicon-2.png' %}" alt="Logo do site">
             </span>
 
             <span class="logo-text">
-                <strong>
-                    O Boy <span>Dos Links</span>
-                </strong>
-
-                <small>
-                    PROMOÇÕES &amp; CUPONS
-                </small>
+                <strong>O Boy <span>Dos Links</span></strong>
+                <small>PROMOÇÕES &amp; CUPONS</small>
             </span>
-
         </a>
-
 
         <!-- BUSCA DESKTOP -->
         <form class="search-form desktop-search" action="{% url 'ofertas' %}" method="GET">
-
             <span class="search-icon">⌕</span>
 
             <input
@@ -67,117 +58,107 @@
                 placeholder="Busque por produtos, marcas e ofertas..."
             >
 
-            <button type="submit">
-                Buscar
-            </button>
-
+            <button type="submit">Buscar</button>
         </form>
-
 
         <!-- AÇÕES -->
         <div class="header-actions">
+
             <!-- ALTERAR TEMA -->
-        <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
-            <i class="fa-solid fa-moon"></i>
-        </button>
+            <button type="button" class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+
             <a href="/cupons" class="header-action coupon-action">
                 <i class="fa-solid fa-ticket"></i>
                 <span>Cupons</span>
             </a>
 
-
-            
             <!-- CONTA -->
-             
-        <div class="account-dropdown">
+            <div class="account-dropdown">
 
-            <button class="account-button">
-                <i class="fa-solid fa-user"></i>
+                <button type="button" class="account-button">
+                    <i class="fa-solid fa-user"></i>
 
-                {% if user.is_authenticated %}
-                    <span>Olá, {{ user.username }}</span>
-                {% else %}
-                    <span>Entrar</span>
-                {% endif %}
+                    {% if user.is_authenticated %}
+                        <span>Olá, {{ user.username }}</span>
+                    {% else %}
+                        <span>Entrar</span>
+                    {% endif %}
 
-                <i class="fa-solid fa-chevron-down"></i>
-            </button>
-
-        <div class="account-menu">
-
-            {% if user.is_authenticated %}
-
-                <strong>Olá, {{ user.username }}!</strong>
-
-                {% if user.is_authenticated and not user.cadastro_completo %}
-                    <a id="alerta" href="{% url 'cadastro_etapa2' %}" class="alerta-externo-ofertas">
-                        <i class="fa-solid fa-circle-exclamation"></i>
-                        <span>Quase lá! 1/2 para ofertas personalizadas</span> 
-                    </a>
-                {% endif %}
-
-                <div class="menu-divider"></div>
-
-                <a href="{% url 'minha_conta' user.id %}">
-                    <i class="fa-solid fa-user-gear"></i>
-                    Minha conta
-                </a>
-
-                <a href="/favoritos/">
-                    <i class="fa-regular fa-heart"></i>
-                    Favoritos
-                </a>
-
-            {% if user.is_staff %}
-                <div class="menu-divider"></div>
-
-                <a href="/adm/">
-                    <i class="fa-solid fa-table-columns"></i>
-                    Painel Admin
-                </a>
-            {% endif %}
-
-            <div class="menu-divider"></div>
-
-            <form method="post" action="{% url 'logout' %}">
-                {% csrf_token %}
-                <button type="submit" class="account-menu-logout">
-                    <i class="fa-solid fa-right-from-bracket"></i>
-                    Sair
+                    <i class="fa-solid fa-chevron-down"></i>
                 </button>
-            </form>
 
-        {% else %}
+                <div class="account-menu">
 
-            <strong>Minha Conta</strong>
+                    {% if user.is_authenticated %}
 
-            <div class="menu-divider"></div>
+                        <strong>Olá, {{ user.username }}!</strong>
 
-            <a href="{% url 'login' %}">
-                <i class="fa-solid fa-right-to-bracket"></i>
-                Entrar
-            </a>
+                        {% if not user.cadastro_completo %}
+                            <a id="alerta" href="{% url 'cadastro_etapa2' %}" class="alerta-externo-ofertas">
+                                <i class="fa-solid fa-circle-exclamation"></i>
+                                <span>Quase lá! 1/2 para ofertas personalizadas</span>
+                            </a>
+                        {% endif %}
 
-            <a href="/cadastro/">
-                <i class="fa-solid fa-user-plus"></i>
-                Criar conta
-            </a>
+                        <div class="menu-divider"></div>
 
-        {% endif %}
+                        <a href="{% url 'minha_conta' user.id %}">
+                            <i class="fa-solid fa-user-gear"></i>
+                            Minha conta
+                        </a>
 
-    </div>
-</div>
+                        <a href="/favoritos/">
+                            <i class="fa-regular fa-heart"></i>
+                            Favoritos
+                        </a>
 
-        </div>
+                        {% if user.is_staff %}
+                            <div class="menu-divider"></div>
 
-    </div>
+                            <a href="/adm/">
+                                <i class="fa-solid fa-table-columns"></i>
+                                Painel Admin
+                            </a>
+                        {% endif %}
 
+                        <div class="menu-divider"></div>
+
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="account-menu-logout">
+                                <i class="fa-solid fa-right-from-bracket"></i>
+                                Sair
+                            </button>
+                        </form>
+
+                    {% else %}
+
+                        <strong>Minha Conta</strong>
+
+                        <div class="menu-divider"></div>
+
+                        <a href="{% url 'login' %}">
+                            <i class="fa-solid fa-right-to-bracket"></i>
+                            Entrar
+                        </a>
+
+                        <a href="/cadastro/">
+                            <i class="fa-solid fa-user-plus"></i>
+                            Criar conta
+                        </a>
+
+                    {% endif %}
+
+                </div><!-- /account-menu -->
+            </div><!-- /account-dropdown -->
+        </div><!-- /header-actions -->
+    </div><!-- /header-main -->
 
     <!-- BUSCA MOBILE -->
     <div class="mobile-search container">
-
-        <form action="{% url 'index' %}" method="GET" class="search-form mobile-search-form">
-
+        <form action="{% url 'ofertas' %}" method="GET" class="search-form mobile-search-form">
             <span class="search-icon">⌕</span>
 
             <input
@@ -187,97 +168,100 @@
                 required
                 placeholder="Buscar ofertas..."
             >
-
         </form>
-
     </div>
-
 
     <!-- CATEGORIAS DESKTOP -->
     <nav class="categories-bar">
-
         <div class="container categories-content">
 
             <div class="categories-dropdown">
-
-                <button class="categories-button">
+                <button type="button" class="categories-button">
                     <i class="fa-solid fa-bars"></i>
                     Todas as categorias
                 </button>
 
-            <div class="categories-menu">
-                {% for categoria in categorias_header %}
-                    <a href="{% if request.path == '/ofertas/' %}?categoria={{ categoria.id }}{% else %}{% url 'ofertas' %}?categoria={{ categoria.id }}{% endif %}">
-                        {{ categoria }}
+                <div class="categories-menu">
+                    {% for categoria in categorias_header %}
+                        <a href="{% if request.path == '/ofertas/' %}?categoria={{ categoria.id }}{% else %}{% url 'ofertas' %}?categoria={{ categoria.id }}{% endif %}">
+                            {{ categoria }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="categories-carousel">
+                <div class="categories-links">
+
+                    <a href="{% url 'ofertas' %}">Todas as Ofertas</a>
+
+                    <a href="{% if request.path == '/' %}#ofertasRelampago{% else %}{% url 'index' %}#ofertasRelampago{% endif %}">
+                        Ofertas Relâmpago
                     </a>
-                {% endfor %}
+
+                    <a href="{% if request.path == '/' %}#AdicionadosRecentemente{% else %}{% url 'index' %}#AdicionadosRecentemente{% endif %}">
+                        Adicionados Recentemente
+                    </a>
+
+                    <a href="{% if request.path == '/' %}#MaisAcessados{% else %}{% url 'index' %}#MaisAcessados{% endif %}">
+                        Mais Acessados
+                    </a>
+
+                    <a href="{% if request.path == '/' %}#ofertasDestaque{% else %}{% url 'index' %}#ofertasDestaque{% endif %}">
+                        Ofertas Destaque
+                    </a>
+
+                    <a href="{% if request.path == '/' %}#lojas{% else %}{% url 'index' %}#lojas{% endif %}">
+                        Lojas Parceiras
+                    </a>
+
+                    <a href="#">Nosso time</a>
+
+                    <a href="{% url 'suporte' %}">Área de Suporte</a>
+
+                </div>
             </div>
-
-            </div>
-
-
-
-<div class="categories-carousel">
-    <div class="categories-links">
-
-        <a href="{% url 'ofertas' %}">
-            Todas as Ofertas
-        </a>
-
-        <a href="{% if request.path == '/' %}#ofertasRelampago{% else %}{% url 'index' %}#ofertasRelampago{% endif %}">
-            Ofertas Relâmpago
-        </a>
-
-        <a href="{% if request.path == '/' %}#AdicionadosRecentemente{% else %}{% url 'index' %}#AdicionadosRecentemente{% endif %}">
-            Adicionados Recentemente
-        </a>
-
-        <a href="{% if request.path == '/' %}#MaisAcessados{% else %}{% url 'index' %}#MaisAcessados{% endif %}">
-            Mais Acessados
-        </a>
-
-        <a href="{% if request.path == '/' %}#ofertasDestaque{% else %}{% url 'index' %}#ofertasDestaque{% endif %}">
-            Ofertas Destaque
-        </a>
-
-        <a href="{% if request.path == '/' %}#lojas{% else %}{% url 'index' %}#lojas{% endif %}">
-            Lojas Parceiras
-        </a>
-
-        <a href="#">
-            Nosso time
-        </a>
-
-        <a href="{% url 'suporte' %}">
-            Área de Suporte
-        </a>
-
-    </div>
-</div>
-
 
         </div>
-
     </nav>
 
+    <!-- FUNDO ESCURECIDO DO MENU MOBILE -->
+    <div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
 
     <!-- MENU MOBILE -->
     <div class="mobile-menu" id="mobileMenu">
 
         <div class="mobile-menu-header">
             <strong>Menu</strong>
-            <button class="close-button" id="closeMobileMenuButton">✖</button>
+            <button type="button" class="close-button" id="closeMobileMenuButton" aria-label="Fechar menu">✖</button>
         </div>
 
         <ul class="mobile-menu-list">
-            <li>
-                <a href="{% url 'ofertas' %}">Todas as Ofertas</a>
-            </li>
-            {% for categoria in categorias_header %}
-            <li>
-                <a href="/categoria/{{categoria.slug}}">{{categoria.nome}}</a>
-            </li>
-            {% endfor %}
+            <a href="{% url 'ofertas' %}">Todas as Ofertas</a>
+
+            <a href="{% if request.path == '/' %}#ofertasRelampago{% else %}{% url 'index' %}#ofertasRelampago{% endif %}">
+                Ofertas Relâmpago
+            </a>
+
+            <a href="{% if request.path == '/' %}#AdicionadosRecentemente{% else %}{% url 'index' %}#AdicionadosRecentemente{% endif %}">
+                Adicionados Recentemente
+            </a>
+
+            <a href="{% if request.path == '/' %}#MaisAcessados{% else %}{% url 'index' %}#MaisAcessados{% endif %}">
+                Mais Acessados
+            </a>
+
+            <a href="{% if request.path == '/' %}#ofertasDestaque{% else %}{% url 'index' %}#ofertasDestaque{% endif %}">
+                Ofertas Destaque
+            </a>
+
+            <a href="{% if request.path == '/' %}#lojas{% else %}{% url 'index' %}#lojas{% endif %}">
+                Lojas Parceiras
+            </a>
+
+            <a href="#">Nosso time</a>
+
+            <a href="{% url 'suporte' %}">Área de Suporte</a>
         </ul>
     </div>
 

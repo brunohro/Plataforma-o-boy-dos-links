@@ -1,8 +1,6 @@
-
 /* =========================================================
    PADRONIZAÇÃO DE FONTE — HEADER
 ========================================================= */
-
 
 .categories-carousel {
     width: 100%;
@@ -165,7 +163,7 @@
     color: var(--text-primary);
 }
 
-/* LOGOUT */ 
+/* LOGOUT */
 
 .account-menu-logout {
     display: flex;
@@ -632,14 +630,11 @@
 .account-menu a:hover {
     background: #252525;
     color: var(--primary);
-<<<<<<< HEAD
-=======
 }
 
 #alerta:hover {
     background: #252525;
     color: var(--success-hover);
->>>>>>> f6d6d891c6beaafd2666a6ce1f027996c1b3363a
 }
 
 .menu-divider {
@@ -918,7 +913,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap; /* corrigido: antes era "wrap" e anulava o carrossel */
 }
 
 .categories-links > a {
@@ -966,7 +961,7 @@
     color: var(--text-primary);
     background: var(--background-secondary);
 
-    border: 1px solid var(--border-color)       ;
+    border: 1px solid var(--border-color);
     border-radius: 8px;
 
     font-size: 14px;
@@ -1025,48 +1020,140 @@
 
 
 /* =========================================================
-   MENU MOBILE
+   MENU MOBILE (estilo do dropdown de categorias)
 ========================================================= */
 
 .mobile-menu {
-    display: none;
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    bottom: 8px;
 
-    width: 100%;
-
-    padding: 10px 15px;
+    width: 280px;
+    max-width: calc(100vw - 16px);
+    padding: 8px;
+    overflow-y: auto;
 
     background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 8px;
 
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+
+    z-index: 100000;
+
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transform: translateX(-12px);
+    transition:
+        opacity 0.2s ease,
+        transform 0.2s ease,
+        visibility 0.2s ease;
 }
 
 .mobile-menu.active {
-    display: block;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(0);
 }
 
-.mobile-menu a {
-    display: block;
+/* Fundo escurecido */
+.mobile-menu-overlay {
+    position: fixed;
+    inset: 0;
 
-    padding: 12px 10px;
+    background: rgba(0, 0, 0, 0.6);
 
-    color: var(--border) !important;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        opacity 0.3s ease,
+        visibility 0.3s ease;
 
+    z-index: 99999;
+}
+
+.mobile-menu-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* Impede a página de rolar por trás do menu */
+body.menu-open {
+    overflow: hidden;
+}
+
+/* Cabeçalho do menu */
+.mobile-menu-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 8px 12px 10px;
+    margin-bottom: 4px;
+
+    border-bottom: 1px solid var(--border);
+
+    color: var(--text-primary);
+}
+
+.mobile-menu-header strong {
     font-size: 14px;
+    font-weight: 600;
+}
 
-    text-decoration: none;
+.close-button {
+    border: none;
+    background: transparent;
+
+    color: var(--text-muted);
+
+    font-size: 16px;
+    cursor: pointer;
+
+    transition: color 0.2s ease;
+}
+
+.close-button:hover {
+    color: var(--text-primary);
+}
+
+/* Lista */
+.mobile-menu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Links, iguais aos do dropdown de categorias */
+.mobile-menu a {
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+    padding: 10px 12px;
 
     border-radius: 5px;
+
+    color: var(--text-secondary) !important;
+    background: transparent;
+
+    font-size: 13px;
+    text-decoration: none;
 
     transition:
         color 0.2s ease,
         background 0.2s ease;
 }
 
-.mobile-menu a:hover {
+.mobile-menu a:hover,
+.mobile-menu a:active {
     color: var(--text-primary) !important;
-
-    background: var(--background);
+    background: var(--primary);
 }
 
 .mobile-menu-coupon {
@@ -1184,4 +1271,4 @@
     .account-menu {
         right: -5px;
     }
-}}
+}

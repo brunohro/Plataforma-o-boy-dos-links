@@ -51,7 +51,10 @@
                             placeholder="Ex.: DESCONTO10"
                             value="{{ cupom.codigo|default:'' }}"
                             required
-                        >
+                            >
+                            {% for error in form.codigo.errors %}
+                            <span class="error-message" >{{ error }}</span>
+                            {% endfor %}
                     </div>
 
                     <div class="cupom-field">

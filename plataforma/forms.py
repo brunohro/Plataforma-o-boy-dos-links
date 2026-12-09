@@ -6,12 +6,12 @@ from .models import UsuarioReal, Categoria, Oferta, LojaParceira, Cupom, Banner
 def validar_nome(nome):
     if len(nome.strip()) < 3:
         raise forms.ValidationError(
-            'O nome do produto deve possuir pelo menos 3 caracteres!'
+            'O campo deve possuir pelo menos 3 caracteres!'
         )
     
     if not any(letra.isalpha() for letra in nome):
         raise forms.ValidationError(
-            'O nome do produto deve conter letras!'
+            'O campo deve conter letras!'
         )
     
     return nome
@@ -209,6 +209,20 @@ class CupomForm(forms.ModelForm):
         self.fields['desconto'].widget.attrs['class'] = 'cupom-input'
         self.fields['desconto'].widget.attrs['placeholder'] = 'Ex.: 10.00'
         self.fields['ativo'].widget.attrs['class'] = 'form-check-input'
+
+    def clean_codigo(self):
+        codigo = self.cleaned_data.get('codigo')
+
+        if len(codigo.strip()) < 5:
+            raise forms.ValidationError(
+                'O código do cupom deve conter pelo menos 5 caracteres!'
+            )
+        if not any(letra.isalpha() for letra in codigo):
+            raise forms.ValidationError(
+                'O código do cupom deve conter pelo menos uma letra!'
+            )
+
+        return codigo
 
 
 class BannerForm(forms.ModelForm):

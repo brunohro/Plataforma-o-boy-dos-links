@@ -18,7 +18,7 @@ from .forms import CadastroEtapa1Form, CadastroEtapa2Form, OfertaForm, Categoria
 from .models import Banner, Categoria, Cupom, Favorito, LojaParceira, Oferta, Produto, Curtida, UsuarioReal, ClickOferta, ClickCupom, FavoritoCupom, Visita
 from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.forms import AuthenticationForm
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.utils.http import url_has_allowed_host_and_scheme
 

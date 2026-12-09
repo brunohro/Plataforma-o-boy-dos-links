@@ -1,0 +1,324 @@
+### View que receberá funções de Crud dos models da plataforma
+from datetime import date, timedelta
+from functools import wraps
+from zoneinfo import ZoneInfo
+
+from django.contrib import messages
+from django.http import JsonResponse
+from django.contrib.admin.views.decorators import staff_member_required
+from django.db.models import Count, Q
+from django.db.models.functions import TruncDay, TruncMonth, TruncWeek, TruncYear
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST, require_GET
+from models import Banner, Categoria, Cupom, Favorito, LojaParceira, Oferta, Produto, Curtida, UsuarioReal, ClickOferta, ClickCupom, Visita
+from django.core.paginator import Paginator
+
+
+#########################################################
+# CONSTANTES
+#########################################################
+
+TEMPLATE_PAINEL = "plataforma/adm/painel_adm.html"
+TEMPLATE_INDEX = "plataforma/index.html"
+TEMPLATE_LOGIN = "plataforma/login/login.html"
+TEMPLATE_CADASTRO = "plataforma/login/cadastro.html"
+TEMPLATE_CADASTRO_ETAPA2 = "plataforma/login/cadastroetapa2.html"
+
+
+#########################################################
+# PAINEL ADMINISTRATIVO
+#########################################################
+
+# =========================================================
+# DASHBOARD
+# =========================================================
+
+@staff_member_required
+def admin_dashboard(request):
+    agora = timezone.now()
+
+    contexto = {
+        "total_usuarios": UsuarioReal.objects.count(),
+        "total_ofertas": Oferta.objects.count(),
+        "total_lojas": LojaParceira.objects.count(),
+        "total_categorias": Categoria.objects.count(),
+        "total_cupons_ativos": Cupom.objects.filter(
+            ativo=True, data_validade__gte=agora
+        ).count(),
+        "total_banners": Banner.objects.count(),
+        "total_destaques": Oferta.objects.filter(is_destaque=True).count(),
+        "total_relampago": Oferta.objects.filter(is_relampago=True).count(),
+        "total_com_cupom": Oferta.objects.filter(cupom__isnull=False).count(),
+        "total_curtidas": Curtida.objects.count(),
+        "total_favoritos": Favorito.objects.count(),
+        "total_clicks": ClickOferta.objects.count() + ClickCupom.objects.count(),
+        "ofertas": (
+            Oferta.objects
+            .select_related("loja", "categoria", "cupom")
+            .order_by("-data_inicio")
+        ),
+        "ofertas_recentes": (
+            Oferta.objects
+            .select_related("loja", "categoria", "cupom")
+            .order_by("-criado_em")[:10]
+        ),
+    }
+
+    return render(request, TEMPLATE_PAINEL, contexto)
+
+
+# =========================================================
+# GRÁFICO DO PAINEL (VISITAS E CLIQUES)
+# =========================================================
+
+try:
+    FUSO_GRAFICO = ZoneInfo("America/Sao_Paulo")
+except Exception:
+    FUSO_GRAFICO = timezone.get_current_timezone()
+
+AGRUPAMENTOS = {
+    "dia": TruncDay,
+    "semana": TruncWeek,
+    "mes": TruncMonth,
+    "ano": TruncYear,
+}
+PERIODOS_VALIDOS = (7, 15, 30, 90, 365)
+
+
+def _inicio_do_periodo(d, agrupar):
+    """Primeiro dia do bloco (dia, semana, mês ou ano) que contém a data d."""
+    if agrupar == "semana":
+        return d - timedelta(days=d.weekday())
+    if agrupar == "mes":
+        return d.replace(day=1)
+    if agrupar == "ano":
+        return d.replace(month=1, day=1)
+    return d
+
+
+def _proximo_periodo(d, agrupar):
+    if agrupar == "semana":
+        return d + timedelta(days=7)
+    if agrupar == "mes":
+        return date(d.year + (d.month == 12), d.month % 12 + 1, 1)
+    if agrupar == "ano":
+        return date(d.year + 1, 1, 1)
+    return d + timedelta(days=1)
+
+
+def _rotulo(d, agrupar):
+    if agrupar == "mes":
+        return d.strftime("%m/%Y")
+    if agrupar == "ano":
+        return d.strftime("%Y")
+    return d.strftime("%d/%m")
+
+
+def _contar_por_periodo(queryset, trunc, desde):
+    linhas = (
+        queryset
+        .filter(criado_em__gte=desde)
+        .annotate(periodo=trunc("criado_em", tzinfo=FUSO_GRAFICO))
+        .values("periodo")
+        .annotate(total=Count("id"))
+        .order_by("periodo")
+    )
+    return {linha["periodo"].date(): linha["total"] for linha in linhas}
+
+
+@staff_member_required
+@require_GET
+def dados_grafico_adm(request):
+    """JSON com as séries de visitas e cliques usadas pelo gráfico do painel."""
+    try:
+        dias = int(request.GET.get("dias", 30))
+    except ValueError:
+        dias = 30
+    if dias not in PERIODOS_VALIDOS:
+        dias = 30
+
+    agrupar = request.GET.get("agrupar", "dia")
+    if agrupar not in AGRUPAMENTOS:
+        agrupar = "dia"
+    trunc = AGRUPAMENTOS[agrupar]
+
+    hoje = timezone.now().astimezone(FUSO_GRAFICO).date()
+    desde_data = hoje - timedelta(days=dias - 1)
+    desde = timezone.now() - timedelta(days=dias)
+
+    visitas = _contar_por_periodo(Visita.objects.all(), trunc, desde)
+    cliques_ofertas = _contar_por_periodo(ClickOferta.objects.all(), trunc, desde)
+    cliques_cupons = _contar_por_periodo(ClickCupom.objects.all(), trunc, desde)
+
+    labels, serie_visitas, serie_cliques = [], [], []
+    atual = _inicio_do_periodo(desde_data, agrupar)
+    while atual <= hoje:
+        labels.append(_rotulo(atual, agrupar))
+        serie_visitas.append(visitas.get(atual, 0))
+        serie_cliques.append(cliques_ofertas.get(atual, 0) + cliques_cupons.get(atual, 0))
+        atual = _proximo_periodo(atual, agrupar)
+
+    return JsonResponse({
+        "labels": labels,
+        "visitas": serie_visitas,
+        "cliques": serie_cliques,
+    })
+
+
+# =========================================================
+# LISTAGENS (ADM)
+# =========================================================
+
+@staff_member_required
+def adm_usuarios(request):
+    busca = request.GET.get('q', '').strip()
+    usuarios = UsuarioReal.objects.order_by("-date_joined")
+
+    if busca:
+        usuarios = usuarios.filter(
+            Q(username__icontains=busca) |
+            Q(nome_completo__icontains=busca) |
+            Q(email__icontains=busca) |
+            Q(telefone__icontains=busca)
+        )
+    paginator = Paginator(usuarios, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    return render(request, "plataforma/adm/usuarios_adm.html", {"usuarios": usuarios, "page_obj": page_obj, "eh_superadmin": request.user.is_superuser,})
+
+
+@staff_member_required
+def ofertas_adm(request):
+    busca = request.GET.get('q', '').strip()
+    lista = (
+        Oferta.objects
+        .select_related("loja", "categoria", "cupom")
+        .order_by("-criado_em")
+    )
+
+    if busca:
+        lista = lista.filter(nome_produto__icontains=busca)
+
+    paginator = Paginator(lista, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    return render(request, "plataforma/adm/ofertas_adm.html", {"ofertas": page_obj, "page_obj": page_obj})
+
+
+@staff_member_required
+def lojas_adm(request):
+    busca = request.GET.get('q', '').strip()
+    lojas = LojaParceira.objects.all().order_by('nome')
+
+    if busca:
+        lojas = lojas.filter(nome__icontains=busca)
+
+    paginator = Paginator(lojas, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    context = {
+        'lojas': page_obj,
+        'page_obj': page_obj,
+    }
+
+    return render(request, 'plataforma/adm/lojas_adm.html', context)
+
+
+@staff_member_required
+def categorias_adm(request):
+    busca = request.GET.get('q', '').strip()
+    categorias = Categoria.objects.order_by("nome")
+
+    if busca:
+        categorias = categorias.filter(nome__icontains=busca)
+
+    paginator = Paginator(categorias, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    return render(request, "plataforma/adm/categorias_adm.html", {"categorias": page_obj, "page_obj": page_obj})
+
+
+@staff_member_required
+def produtos_adm(request):
+    """Lista os produtos com o total de ofertas e de curtidas de cada um."""
+    busca = request.GET.get('q', '').strip()
+    produtos = (
+        Produto.objects
+        .annotate(
+            total_curtidas=Count("curtidas", distinct=True),
+            total_ofertas=Count("ofertas", distinct=True),
+        )
+        .order_by("-total_curtidas", "nome")
+    )
+
+    if busca:
+        produtos = produtos.filter(nome__icontains=busca)
+
+    paginator = Paginator(produtos, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    for produto in page_obj:
+        oferta = (
+            produto.ofertas
+            .exclude(image_url="")
+            .exclude(image_url__isnull=True)
+            .first()
+        )
+        produto.imagem_exibida = oferta.image_url if oferta else produto.imagem
+
+    return render(request, "plataforma/adm/produtos_adm.html", {"produtos": page_obj, "page_obj": page_obj})
+
+
+@staff_member_required
+@require_POST
+def excluir_produto_adm(request, id):
+    """Deleta o produto, as curtidas dele e todas as ofertas ligadas a ele."""
+    produto = get_object_or_404(Produto, id=id)
+    nome = produto.nome
+    total_ofertas = produto.ofertas.count()
+
+    produto.ofertas.all().delete()
+    produto.delete()
+
+    messages.success(
+        request,
+        f'Produto "{nome}" excluído com sucesso, junto com {total_ofertas} oferta(s).'
+    )
+    return redirect("produtos_adm")
+
+
+@staff_member_required
+def curtidas_produto_adm(request, id):
+    """Mostra quais usuários curtiram um produto."""
+    produto = get_object_or_404(Produto, id=id)
+    busca = request.GET.get('q', '').strip()
+    curtidas = produto.curtidas.select_related("usuario").order_by("-criado_em")
+
+    if busca:
+        curtidas = curtidas.filter(
+            Q(usuario__nome_completo__icontains=busca) |
+            Q(usuario__username__icontains=busca) |
+            Q(usuario__email__icontains=busca)
+        )
+
+    paginator = Paginator(curtidas, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    return render(request, "plataforma/adm/curtidas_produto_adm.html", {
+        "produto": produto,
+        "curtidas": page_obj,
+        "page_obj": page_obj,
+    })
+
+
+@staff_member_required
+def cupons_adm(request):
+    busca = request.GET.get('q', '').strip()
+    cupons = (
+        Cupom.objects
+        .select_related("loja")
+        .annotate(total_usos=Count("clicks_registros_cupons"))
+        .order_by("-data_validade")
+    )
+    if busca:
+        cupons = cupons.filter(codigo__icontains=busca)
+    paginator = Paginator(cupons, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    return render(request, "plataforma/adm/cupons_adm.html", {"cupons": page_obj, "page_obj": page_obj})

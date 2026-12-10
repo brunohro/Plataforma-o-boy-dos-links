@@ -5,8 +5,7 @@
 from django.db.models import Count, Q
 from django.shortcuts import render
 from django.utils import timezone
-from models import Banner, Categoria, Cupom, LojaParceira, Oferta, Produto
-
+from ..models import Banner, Categoria, Cupom, LojaParceira, Oferta, Produto
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from .funcoes_auxiliares import conta_visita, ofertas_ativas_qs, ofertas_recomendadas, cupons_ativos_qs, interacoes

@@ -4,7 +4,7 @@ from functools import wraps
 
 from django.db.models import Count
 from django.utils import timezone
-from models import Cupom, Favorito, Oferta,  ClickOferta, FavoritoCupom, Visita
+from ..models import Cupom, Favorito, Oferta,  ClickOferta, FavoritoCupom, Visita
 
 
 #########################################################
@@ -25,7 +25,7 @@ TEMPLATE_CADASTRO_ETAPA2 = "plataforma/login/cadastroetapa2.html"
 # views.py
 from django.shortcuts import render
 from django.db.models import Q
-from models import Oferta
+from ..models import Oferta
 
 
 def cupons_ativos_qs():

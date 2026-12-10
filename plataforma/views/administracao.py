@@ -11,7 +11,7 @@ from django.db.models.functions import TruncDay, TruncMonth, TruncWeek, TruncYea
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_GET
-from models import Banner, Categoria, Cupom, Favorito, LojaParceira, Oferta, Produto, Curtida, UsuarioReal, ClickOferta, ClickCupom, Visita
+from ..models import Banner, Categoria, Cupom, Favorito, LojaParceira, Oferta, Produto, Curtida, UsuarioReal, ClickOferta, ClickCupom, Visita
 from django.core.paginator import Paginator
 
 

@@ -6,12 +6,12 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST, require_GET
-from forms import CadastroEtapa1Form, CadastroEtapa2Form
-from models import Cupom, Favorito, Oferta, Curtida, ClickOferta, ClickCupom, FavoritoCupom
+from ..forms import CadastroEtapa1Form, CadastroEtapa2Form
+from ..models import Cupom, Favorito, Oferta, Curtida, ClickOferta, ClickCupom, FavoritoCupom
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from .funcoes_auxiliares import conta_visita
-from .interacoes import login
+from django.contrib.auth import login
 
 
 #########################################################

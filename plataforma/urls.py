@@ -1,7 +1,7 @@
 from django.urls import path
 from django.contrib.auth.views import LogoutView
 from django.views.generic import RedirectView
-from views import administracao, crud, funcoes_auxiliares, interacoes,paginas_publicas
+from .views import administracao, crud, interacoes, paginas_publicas
 #from .views.paginas_publicas import home, ofertas, ofertas_recomendadas, ofertas_ativas_qs 
 from django.conf import settings
 from django.conf.urls.static import static

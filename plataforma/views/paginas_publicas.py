@@ -97,6 +97,7 @@ def home(request):
 # =========================================================
 
 @conta_visita
+@login_required
 def ofertas(request, tipo="todas"):
     lista = ofertas_ativas_qs().order_by("data_fim")
     categorias = Categoria.objects.all()
@@ -156,6 +157,7 @@ def ofertas(request, tipo="todas"):
 # =========================================================
 
 @conta_visita
+@login_required
 def cupons(request):
     lista = cupons_ativos_qs().order_by("data_validade")
 

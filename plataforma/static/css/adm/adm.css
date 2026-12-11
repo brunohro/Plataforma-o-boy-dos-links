@@ -683,3 +683,180 @@
 .chart-empty[hidden] {
     display: none;
 }
+
+
+
+/* ========================================
+   FILTRO DE PERÍODO DO PAINEL
+======================================== */
+
+.painel-filtro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+
+    margin-bottom: 14px;
+    padding: 14px 16px;
+
+    background: var(--card);
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.painel-filtro__campo {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.painel-filtro__campo[hidden] {
+    display: none;
+}
+
+.painel-filtro label {
+    color: var(--text-muted);
+
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.painel-filtro select,
+.painel-filtro input {
+    min-width: 170px;
+    padding: 9px 11px;
+
+    background: var(--surface);
+    color: var(--text-primary);
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.painel-filtro select:focus,
+.painel-filtro input:focus {
+    border-color: var(--primary);
+    outline: none;
+}
+
+.painel-filtro__botao {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    padding: 10px 16px;
+
+    background: var(--primary);
+    color: #fff;
+
+    border: none;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.painel-filtro__botao:hover {
+    background: var(--primary-hover);
+}
+
+.painel-periodo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+
+    margin: 0 0 14px;
+
+    color: var(--text-secondary);
+
+    font-size: 13px;
+}
+
+.painel-periodo strong {
+    color: var(--text-primary);
+}
+
+.painel-periodo span {
+    color: var(--text-muted);
+}
+
+.painel-aviso {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    margin: 0 0 12px;
+    padding: 10px 12px;
+
+    background: rgba(245, 158, 11, 0.1);
+    color: var(--warning);
+
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 8px;
+
+    font-size: 13px;
+}
+
+/* cartões do período: 3 por linha e textos de apoio */
+
+.metrics-grid.metrics-grid--periodo {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.metric-descricao {
+    display: block;
+
+    margin-top: 3px;
+
+    color: var(--text-muted);
+
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.metric-total {
+    display: block;
+
+    margin-top: 8px;
+    padding-top: 8px;
+
+    border-top: 1px solid var(--border);
+
+    color: var(--text-secondary);
+
+    font-size: 11px;
+}
+
+.metric-card .metric-info {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 1000px) {
+
+    .metrics-grid.metrics-grid--periodo {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 700px) {
+
+    .metrics-grid.metrics-grid--periodo {
+        grid-template-columns: 1fr;
+    }
+
+    .painel-filtro__campo,
+    .painel-filtro select,
+    .painel-filtro input,
+    .painel-filtro__botao {
+        width: 100%;
+    }
+}

@@ -27,91 +27,99 @@
         <div class="section-title">
             <div>
                 <h2>Visão geral</h2>
-                <span>Resumo das principais informações da plataforma.</span>
+                <span>Atividade da plataforma no período escolhido.</span>
             </div>
         </div>
 
 
-        <div class="metrics-grid">
+        <!-- FILTRO DE PERÍODO -->
+        <form method="get" class="painel-filtro" id="painel-filtro">
 
-            <!-- OFERTAS -->
+            <div class="painel-filtro__campo">
+                <label for="filtro-periodo">Período</label>
+                <select name="periodo" id="filtro-periodo">
+                    {% for valor, nome in periodo_opcoes %}
+                        <option value="{{ valor }}" {% if valor == periodo %}selected{% endif %}>{{ nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="painel-filtro__campo" data-periodo-campo="dia" {% if periodo != 'dia' %}hidden{% endif %}>
+                <label for="filtro-dia">Dia</label>
+                <input type="date" id="filtro-dia" name="dia" value="{{ dia_escolhido }}" max="{{ hoje_iso }}">
+            </div>
+
+            <div class="painel-filtro__campo" data-periodo-campo="mes" {% if periodo != 'mes' %}hidden{% endif %}>
+                <label for="filtro-mes">Mês</label>
+                <input type="month" id="filtro-mes" name="mes" value="{{ mes_escolhido }}">
+            </div>
+
+            <div class="painel-filtro__campo" data-periodo-campo="ano" {% if periodo != 'ano' %}hidden{% endif %}>
+                <label for="filtro-ano">Ano</label>
+                <select id="filtro-ano" name="ano">
+                    {% for ano in anos_disponiveis %}
+                        <option value="{{ ano }}" {% if ano == ano_escolhido %}selected{% endif %}>{{ ano }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="painel-filtro__botao">
+                <i class="fa-solid fa-filter"></i>
+                Aplicar
+            </button>
+
+        </form>
+
+        {% if filtro_invalido %}
+            <p class="painel-aviso">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                A data escolhida não é válida. Mostrando os últimos 30 dias.
+            </p>
+        {% endif %}
+
+        <p class="painel-periodo">
+            <i class="fa-regular fa-calendar"></i>
+            Mostrando: <strong>{{ periodo_rotulo }}</strong>
+            <span>({{ periodo_detalhe }})</span>
+        </p>
+
+
+        <!-- MÉTRICAS DO PERÍODO -->
+        <div class="metrics-grid metrics-grid--periodo">
+
+            {% for metrica in metricas_periodo %}
             <div class="metric-card">
 
                 <div class="metric-icon">
-                    <i class="fa-solid fa-tags"></i>
+                    <i class="fa-solid {{ metrica.icone }}"></i>
                 </div>
 
                 <div class="metric-info">
                     <span class="metric-label">
-                        Ofertas
+                        {{ metrica.titulo }} · {{ periodo_rotulo }}
                     </span>
 
                     <strong>
-                        {{ total_ofertas }}
+                        {{ metrica.valor }}
                     </strong>
-                </div>
 
-            </div>
-
-
-            <!-- CLIQUES -->
-            <div class="metric-card">
-
-                <div class="metric-icon">
-                    <i class="fa-solid fa-arrow-pointer"></i>
-                </div>
-
-                <div class="metric-info">
-                    <span class="metric-label">
-                        Cliques
+                    <span class="metric-descricao">
+                        {{ metrica.descricao }}
                     </span>
 
-                    <strong>
-                        {{ total_clicks }}
-                    </strong>
-                </div>
+                    {% if metrica.detalhe %}
+                        <span class="metric-descricao">
+                            {{ metrica.detalhe }}
+                        </span>
+                    {% endif %}
 
-            </div>
-
-
-            <!-- USUÁRIOS -->
-            <div class="metric-card">
-
-                <div class="metric-icon">
-                    <i class="fa-solid fa-users"></i>
-                </div>
-
-                <div class="metric-info">
-                    <span class="metric-label">
-                        Usuários
+                    <span class="metric-total">
+                        Total geral: {{ metrica.geral }}
                     </span>
-
-                    <strong>
-                        {{ total_usuarios }}
-                    </strong>
                 </div>
 
             </div>
-
-
-            <!-- FAVORITOS -->
-            <div class="metric-card">
-
-                <div class="metric-icon">
-                    <i class="fa-solid fa-heart"></i>
-                </div>
-
-                <div class="metric-info">
-                    <span class="metric-label">
-                        Favoritos
-                    </span>
-
-                    <strong>
-                        {{ total_favoritos }}
-                    </strong>
-                </div>
-
-            </div>
+            {% endfor %}
 
         </div>
 
@@ -152,7 +160,7 @@
                     <i class="fa-solid fa-images"></i>
 
                     <span>
-                        Gerenciamento de Banners
+                        Banners
                     </span>
 
                 </a>
@@ -164,7 +172,7 @@
                     <i class="fa-solid fa-tags"></i>
 
                     <span>
-                        Gerenciamento de Ofertas
+                        Ofertas
                     </span>
 
                 </a>
@@ -176,7 +184,7 @@
                     <i class="fa-solid fa-ticket"></i>
 
                     <span>
-                        Gerenciamento de Cupons
+                        Cupons
                     </span>
 
                 </a>
@@ -188,7 +196,7 @@
                     <i class="fa-solid fa-users"></i>
 
                     <span>
-                        Gerenciamento de Usuários
+                        Usuários
                     </span>
 
                 </a>
@@ -200,7 +208,7 @@
                     <i class="fa-solid fa-store"></i>
 
                     <span>
-                        Gerenciamento de Lojas
+                        Lojas
                     </span>
 
                 </a>
@@ -212,7 +220,7 @@
                     <i class="fa-solid fa-layer-group"></i>
 
                     <span>
-                        Gerenciamento de Categorias
+                        Categorias
                     </span>
 
                 </a>
@@ -222,7 +230,7 @@
                     <i class="fa-solid fa-thumbs-up"></i>
 
                     <span>
-                        Gerenciamento de Produtos e Curtidas
+                        Produtos e Curtidas
                     </span>
 
                 </a>

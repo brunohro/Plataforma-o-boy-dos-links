@@ -30,6 +30,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quando rodando no Render, a variável RENDER é definida automaticamente.
 ON_RENDER = 'RENDER' in os.environ
 
+# Só no computador local: lê o arquivo .env (se existir e se o python-dotenv
+# estiver instalado). No Render não faz nada: as variáveis vêm do painel e o
+# .env nem é enviado ao Git. Variáveis já definidas no sistema não são trocadas.
+if not ON_RENDER:
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(BASE_DIR / '.env')
+    except ImportError:
+        pass
+
 
 # ---------------------------------------------------------------------------
 # Segurança

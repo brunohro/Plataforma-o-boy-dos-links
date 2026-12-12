@@ -194,11 +194,11 @@
                 </div>
             </div>
 
-            <div class="categories-carousel">
-                <div class="categories-links">
+             <div class="categories-links-container">
+                   <div class="categories-links">
 
                     <a href="{% url 'ofertas' %}">Todas as Ofertas</a>
-
+  
                     <a href="{% if request.path == '/' %}#ofertasRelampago{% else %}{% url 'index' %}#ofertasRelampago{% endif %}">
                         Ofertas Relâmpago
                     </a>
@@ -218,14 +218,8 @@
                     <a href="{% if request.path == '/' %}#lojas{% else %}{% url 'index' %}#lojas{% endif %}">
                         Lojas Parceiras
                     </a>
-
-                    <a href="#">Nosso time</a>
-
-                    <a href="{% url 'suporte' %}">Área de Suporte</a>
-
                 </div>
             </div>
-
         </div>
     </nav>
 
@@ -262,10 +256,6 @@
             <a href="{% if request.path == '/' %}#lojas{% else %}{% url 'index' %}#lojas{% endif %}">
                 Lojas Parceiras
             </a>
-
-            <a href="#">Nosso time</a>
-
-            <a href="{% url 'suporte' %}">Área de Suporte</a>
         </ul>
     </div>
 

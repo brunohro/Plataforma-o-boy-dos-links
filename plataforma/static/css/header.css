@@ -245,34 +245,6 @@
 }
 
 /* =========================================================
-   ANIMAÇÕES
-========================================================= */
-
-@keyframes topBarAppear {
-    from {
-        opacity: 0;
-        transform: translateY(-5px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes boltPulse {
-    0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-
-    50% {
-        opacity: 0.65;
-        transform: scale(1.12);
-    }
-}
-
-/* =========================================================
    RESPONSIVIDADE
 ========================================================= */
 

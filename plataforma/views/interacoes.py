@@ -144,7 +144,7 @@ def cadastro_etapa1(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
-            messages.success(request, "Conta criada com sucesso!")
+            messages.success(request, "Para ter acesso a mais ofertas, complete seu cadastro! 1/2")
             return redirect("index")
     else:
         form = CadastroEtapa1Form()

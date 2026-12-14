@@ -3,6 +3,31 @@
 
 {% block content %}
 <main>
+    {% if messages %}
+        <dialog id="popupCadastro">
+            <div class="popup-conteudo">
+                <h3 class="popup-titulo">Quase lá!</h3>
+                
+                {% for message in messages %}
+                    <p class="popup-texto">{{ message }}</p>
+                {% endfor %}
+
+                <div class="acoes-popup">
+                    <a href="{% url 'cadastro_etapa2' %}" class="btn-completar">
+                        Completar cadastro
+                    </a>
+                    <button type="button" class="btn-fechar" onclick="document.getElementById('popupCadastro').close()">
+                        Agora não
+                    </button>
+                </div>
+            </div>
+        </dialog>
+
+        <script>
+            document.getElementById('popupCadastro').showModal();
+        </script>
+    {% endif %}
+
 
     {% include 'plataforma/components/card_banner.html' %}
     {% include 'plataforma/components/card_categorias.html' %}
@@ -14,6 +39,11 @@
     
     {% include 'plataforma/components/card_ofertas_destaque.html' %}
     {% include 'plataforma/components/card_cupons.html' %}
+
+    if not user.is_authenticated:
+        {% include 'plataforma/components/card_mais_acessados.html' %}
+    {% endif %}
+
     {% include 'plataforma/components/card_mais_acessados.html' %}
     {% include 'plataforma/components/card_mais_curtidas.html' %}
     {% include 'plataforma/components/card_adicionados_recentemente.html' %}

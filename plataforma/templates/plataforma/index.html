@@ -40,7 +40,7 @@
     {% include 'plataforma/components/card_ofertas_destaque.html' %}
     {% include 'plataforma/components/card_cupons.html' %}
 
-    if not user.is_authenticated:
+    {% if not user.is_authenticated %}
         {% include 'plataforma/components/card_mais_acessados.html' %}
     {% endif %}
 

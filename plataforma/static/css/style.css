@@ -37,6 +37,10 @@
     /* Ações informativas e cadastro */
     --info: #3B82F6;
     --info-hover: #2563EB;
+
+    /* Sombra do popup */
+    --popup-sombra: rgba(0, 0, 0, 0.7);
+
 }
 
 

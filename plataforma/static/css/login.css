@@ -237,3 +237,10 @@
 
     text-decoration: underline;
 }
+
+.login-box {
+    color: var(--primary);
+    font-weight: bold;
+    text-decoration: none;
+    text-align: center;
+}

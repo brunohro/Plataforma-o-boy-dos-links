@@ -71,18 +71,6 @@
                     Recomendados
                 </a>
             </section>
-
-            <section class="page-offers-filter-section">
-                <h3>Categorias</h3>
-
-                {% for categoria in categorias %}
-                    <a href="?categoria={{ categoria.id }}"
-                       class="page-offers-filter-link {% if categoria_atual == categoria.id|stringformat:'s' %}active{% endif %}">
-                        {{ categoria.nome }}
-                    </a>
-                {% endfor %}
-            </section>
-
         </aside>
 
         <main class="page-offers-content">

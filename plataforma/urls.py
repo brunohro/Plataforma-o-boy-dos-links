@@ -1,4 +1,5 @@
 from django.urls import path
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.views import LogoutView
 from django.views.generic import RedirectView
 from .views import administracao, crud, interacoes, paginas_publicas
@@ -12,6 +13,13 @@ urlpatterns = [
     path("login/", interacoes.login_view, name="login"),
     path("cadastro/", interacoes.cadastro_etapa1, name="cadastro"),
     path('cadastro/etapa2/', interacoes.cadastro_etapa2, name='cadastro_etapa2'),
+
+    # Esqueceu senha
+    path('esqueci-senha/', auth_views.PasswordResetView.as_view(template_name='plataforma/login/esqueceu_senha.html'), name='password_reset'),
+    path('esqueci-senha/enviado/', auth_views.PasswordResetDoneView.as_view(template_name='plataforma/login/confirm_email.html'), name='password_reset_done'),
+    path('resetar-senha/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='plataforma/login/confirm_senha.html'), name='password_reset_confirm'),
+    path('resetar-senha/concluido/', auth_views.PasswordResetCompleteView.as_view(template_name='plataforma/login/senha_concluida.html'), name='password_reset_complete'),
+
 
     # Busca na home page
     path('buscar/', paginas_publicas.home, name='buscar_ofertas'),

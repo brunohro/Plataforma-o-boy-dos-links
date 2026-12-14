@@ -1,0 +1,44 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recuperar Senha - O Boy Dos Links</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/login.css' %}">
+</head>
+<body>
+<main class="login-container">
+    <div class="login-area">
+        <h1 class="login-titulo">
+            <a href="{% url 'index' %}">O Boy <span>Dos Links</span></a>
+        </h1>
+
+        <div class="login-box">
+            <h2 class="login-subtitulo">Recuperar senha</h2>
+            <p class="login-descricao">
+                Informe o e-mail cadastrado para receber<br>
+                o link de redefinição.
+            </p>
+
+            <form class="login-form" method="post" novalidate>
+                {% csrf_token %}
+                <div class="login-campo">
+                    <label for="{{ form.email.id_for_label }}">E-mail</label>
+                    {{ form.email }}
+                    {{ form.email.errors }}
+                </div>
+
+                {{ form.non_field_errors }}
+                <button class="login-botao" type="submit">Enviar link</button>
+            </form>
+        </div>
+
+        <p class="login-cadastro">
+            Lembrou a senha? <a href="{% url 'login' %}">Voltar ao login</a>
+        </p>
+    </div>
+</main>
+</body>
+</html>

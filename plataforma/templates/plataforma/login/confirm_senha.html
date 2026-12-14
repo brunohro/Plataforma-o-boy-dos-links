@@ -1,0 +1,51 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Senha - O Boy Dos Links</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/login.css' %}">
+</head>
+<body>
+<main class="login-container">
+    <div class="login-area">
+        <h1 class="login-titulo">
+            <a href="{% url 'index' %}">O Boy <span>Dos Links</span></a>
+        </h1>
+
+        <div class="login-box">
+            {% if validlink %}
+                <h2 class="login-subtitulo">Nova senha</h2>
+                <p class="login-descricao">Crie uma nova senha para acessar sua conta.</p>
+
+                <form class="login-form" method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="login-campo">
+                        <label for="{{ form.new_password1.id_for_label }}">Nova senha</label>
+                        {{ form.new_password1 }}
+                        {{ form.new_password1.errors }}
+                    </div>
+
+                    <div class="login-campo">
+                        <label for="{{ form.new_password2.id_for_label }}">Confirmar nova senha</label>
+                        {{ form.new_password2 }}
+                        {{ form.new_password2.errors }}
+                    </div>
+
+                    <button class="login-botao" type="submit">Salvar senha</button>
+                </form>
+            {% else %}
+                <h2 class="login-subtitulo">Link inválido</h2>
+                <p class="login-descricao">Este link expirou ou já foi utilizado.</p>
+            {% endif %}
+        </div>
+
+        <p class="login-cadastro">
+            <a href="{% url 'password_reset' %}">Solicitar novo link</a>
+        </p>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-mail Enviado - O Boy Dos Links</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/login.css' %}">
+</head>
+<body>
+<main class="login-container">
+    <div class="login-area">
+        <h1 class="login-titulo">
+            <a href="{% url 'index' %}">O Boy <span>Dos Links</span></a>
+        </h1>
+
+        <div class="login-box">
+            <h2 class="login-subtitulo">Verifique seu e-mail</h2>
+            <p class="login-descricao">
+                Enviamos as instruções para redefinir sua senha,<br>
+                caso o e-mail esteja cadastrado.
+            </p>
+        </div>
+
+        <p class="login-cadastro">
+            <a href="{% url 'login' %}">Voltar para o login</a>
+        </p>
+    </div>
+</main>
+</body>
+</html>

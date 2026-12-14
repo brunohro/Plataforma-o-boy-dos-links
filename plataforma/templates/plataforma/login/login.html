@@ -46,7 +46,7 @@
                 <div class="login-campo login-senha-area">
                     <div class="login-senha-label">
                         <label for="{{ form.password.id_for_label }}">Senha</label>
-                        <a href="#">Esqueceu?</a>
+                        <a href="{% url 'password_reset' %}">Esqueceu?</a>
                     </div>
                     {{ form.password }}
                     {{ form.password.errors }}

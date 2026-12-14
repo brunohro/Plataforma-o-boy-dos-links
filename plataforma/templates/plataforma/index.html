@@ -14,7 +14,11 @@
     
     {% include 'plataforma/components/card_ofertas_destaque.html' %}
     {% include 'plataforma/components/card_cupons.html' %}
-    {% include 'plataforma/components/card_mais_acessados.html' %}
+    
+    if not user.is_authenticated:
+        {% include 'plataforma/components/card_mais_acessados.html' %}
+    {% endif %}
+    
     {% include 'plataforma/components/card_mais_curtidas.html' %}
     {% include 'plataforma/components/card_adicionados_recentemente.html' %}
     {% include 'plataforma/components/card_lojas_parceiras.html' %}

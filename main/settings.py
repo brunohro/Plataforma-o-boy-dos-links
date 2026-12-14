@@ -230,9 +230,18 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
 # junto, senão o Django lança ImproperlyConfigured.
 
 MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": "smtp.gmail.com",
+            "port": 587,
+            "use_tls": True,
+            "username": "italoguilherme974@gmail.com",
+            "password": "hggasziyfopskrdw",
+        },
+    }
 }
+
+DEFAULT_FROM_EMAIL = "O Boy Dos Links <italoguilherme974@gmail.com>"
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

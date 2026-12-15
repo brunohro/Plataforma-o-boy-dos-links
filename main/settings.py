@@ -236,8 +236,8 @@ MAILERS = {
             "host": "smtp.gmail.com",
             "port": 587,
             "use_tls": True,
-            "username": "italoguilherme974@gmail.com",
-            "password": "hggasziyfopskrdw",
+            "username": os.environ.get("EMAIL_HOST_USER"),
+            "password": os.environ.get("EMAIL_HOST_PASSWORD"),
         },
     }
 }

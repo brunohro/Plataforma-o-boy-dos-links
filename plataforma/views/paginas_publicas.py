@@ -97,7 +97,6 @@ def home(request):
 # =========================================================
 
 @conta_visita
-@login_required
 def ofertas(request, tipo="todas"):
     lista = ofertas_ativas_qs().order_by("data_fim")
     categorias = Categoria.objects.all()

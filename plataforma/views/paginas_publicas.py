@@ -42,13 +42,13 @@ def minha_conta(request, id):
 def home(request):
     agora = timezone.now()
     ativas = ofertas_ativas_qs()
-    recentes = ativas.filter(is_relampago=False, is_destaque=False).order_by("-criado_em")[:8]
+    recentes = ativas.filter(is_relampago=False, is_destaque=False).order_by("-criado_em")[:4]
     ofertas_relampago = ativas.filter(is_relampago=True).order_by("data_fim")[:4]
-    ofertas_destaque = ativas.filter(is_destaque=True, is_relampago=False).order_by("-criado_em")[:8]
-    mais_votadas = ativas.filter(total_curtidas__gt=0).order_by("-total_curtidas", "-criado_em")[:8]
-    mais_favoritas = ativas.order_by("-total_favoritos")[:8]
-    mais_acessadas = ativas.order_by("-total_clicks")[:8]
-    recomendadas = ofertas_recomendadas(request.user)[:8]
+    ofertas_destaque = ativas.filter(is_destaque=True, is_relampago=False).order_by("-criado_em")[:4]
+    mais_votadas = ativas.filter(total_curtidas__gt=0).order_by("-total_curtidas", "-criado_em")[:4]
+    mais_favoritas = ativas.order_by("-total_favoritos")[:4]
+    mais_acessadas = ativas.order_by("-total_clicks")[:4]
+    recomendadas = ofertas_recomendadas(request.user)[:4]
     banners = Banner.objects.filter(ativo=True).order_by("ordem")
 
     lojas_parceiras = (

@@ -428,7 +428,7 @@
 
     background: transparent;
 
-    color: var(--border);
+    color: var(--text-primary);
 
     font-size: 14px;
 }
